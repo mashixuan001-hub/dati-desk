@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>答疑分题台</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+:root{
+  --blue:#2f6bff; --blue-soft:#eaf0ff; --green:#0f9f5b; --green-soft:#e6f6ee;
+  --orange:#f08c00; --orange-soft:#fff3e0; --red:#e5484d; --red-soft:#fdecec;
+  --bg:#f4f6fb; --card:#ffffff; --line:#e9edf5; --text:#141a24; --sub:#6b7686;
+  --radius:16px; --shadow:0 2px 10px rgba(23,42,84,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
+}
+button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+input,textarea,select{outline:none}
+a{color:inherit;text-decoration:none}
+
+.app{max-width:760px;margin:0 auto;padding:0 14px 108px}
+
+/* ---------- header ---------- */
+header{
+  position:sticky;top:0;z-index:30;margin:0 -14px 12px;padding:12px 18px 10px;
+  background:rgba(244,246,251,.94);
+  border-bottom:1px solid rgba(233,237,245,.9);
+  display:flex;align-items:center;gap:10px;
+}
+.brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
+.logo{
+  width:32px;height:32px;border-radius:10px;flex:none;
+  background:linear-gradient(135deg,#4f86ff,#2f6bff);
+  display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;
+  box-shadow:0 4px 10px rgba(47,107,255,.28);
+}
+.brand h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.ident{
+  display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;
+  background:#fff;border:1px solid var(--line);font-size:13px;font-weight:500;
+  box-shadow:var(--shadow);max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.ident .dot{width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
+.ident.submitter .dot{background:var(--orange)}
+
+/* ---------- views ---------- */
+.view{display:none}
+.view.on{display:block}
+
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 8px}
+.section-title h2{margin:0;font-size:15px;font-weight:700}
+.section-title .hint{font-size:12px;color:var(--sub)}
+
+.card{
+  background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:16px;margin-bottom:12px;border:1px solid rgba(233,237,245,.8);
+}
+
+/* ---------- form ---------- */
+.field{margin-bottom:16px}
+.field:last-child{margin-bottom:0}
+.label{display:block;font-size:13px;font-weight:600;color:#39465c;margin-bottom:8px}
+.label .opt{font-weight:400;color:var(--sub);font-size:12px;margin-left:4px}
+.input{
+  width:100%;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);
+  background:#fafbfe;transition:.15s;
+}
+.input:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(47,107,255,.1)}
+textarea.input{resize:vertical;min-height:64px;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  padding:9px 15px;border-radius:999px;border:1.5px solid var(--line);background:#fafbfe;
+  font-size:14px;font-weight:500;color:#4a566b;transition:.15s;
+}
+.chip:active{transform:scale(.97)}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 4px 10px rgba(47,107,255,.25)}
+.chip.on.urgent{background:var(--red);border-color:var(--red);box-shadow:0 4px 10px rgba(229,72,77,.25)}
+.chip.on.mid{background:var(--orange);border-color:var(--orange);box-shadow:0 4px 10px rgba(240,140,0,.25)}
+
+/* upload zone */
+.drop{
+  border:1.5px dashed #c9d5ea;border-radius:14px;background:#f8faff;
+  padding:18px 14px;text-align:center;transition:.15s;
+}
+.drop:active{background:#f0f5ff}
+.drop .big{font-size:15px;font-weight:600;color:var(--blue)}
+.drop .small{font-size:12px;color:var(--sub);margin-top:4px}
+.pick-btns{display:flex;gap:10px;margin-top:12px}
+.pick{
+  flex:1;padding:12px 8px;border-radius:12px;background:#fff;border:1.5px solid #dbe5f7;
+  font-size:14px;font-weight:600;color:#31508c;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.pick:active{background:#eef4ff}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:12px}
+.thumb{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#eef1f7;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .x{
+  position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;
+  background:rgba(20,26,36,.62);color:#fff;font-size:13px;display:grid;place-items:center;
+}
+.thumb .idx{position:absolute;left:4px;bottom:4px;background:rgba(20,26,36,.62);color:#fff;
+  font-size:11px;padding:1px 6px;border-radius:6px}
+
+.btn{
+  width:100%;padding:15px;border-radius:14px;font-size:16px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s;
+}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(47,107,255,.28)}
+.btn.primary:disabled{background:#b9c8e6;box-shadow:none}
+.btn.green{background:var(--green);color:#fff;box-shadow:0 6px 16px rgba(15,159,91,.24)}
+.btn.ghost{background:#fff;color:#3a4761;border:1.5px solid var(--line)}
+.btn.small{width:auto;padding:9px 16px;font-size:14px;font-weight:600;border-radius:11px}
+.btn.tiny{width:auto;padding:7px 13px;font-size:13px;border-radius:10px;white-space:nowrap;flex:none}
+
+/* ---------- ticket card ---------- */
+.tcard{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:10px;border:1px solid rgba(233,237,245,.8)}
+.tcard.done{opacity:.86}
+.trow1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:7px;line-height:1.4}
+.tag.subject{background:var(--blue-soft);color:#2a55c0}
+.tag.u-普通{background:#f1f3f8;color:#68738a}
+.tag.u-较急{background:var(--orange-soft);color:#b56b00}
+.tag.u-紧急{background:var(--red-soft);color:#c9302c}
+.tag.s-pending{background:var(--orange-soft);color:#b56b00}
+.tag.s-claimed{background:var(--blue-soft);color:#2a55c0}
+.tag.s-done{background:var(--green-soft);color:#0b7a46}
+.code{margin-left:auto;font-size:11px;color:#9aa4b5;font-family:ui-monospace,Menlo,monospace}
+.student{font-size:18px;font-weight:700;letter-spacing:.2px;margin:2px 0 4px}
+.remark{font-size:13px;color:#5d6a80;background:#f7f9fd;border-radius:8px;padding:8px 10px;margin:8px 0}
+.meta{font-size:12px;color:var(--sub);display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.strip{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
+.strip img{width:62px;height:62px;object-fit:cover;border-radius:9px;flex:none;border:1px solid var(--line);background:#f0f3f9}
+.acts{display:flex;gap:8px;margin-top:12px}
+.acts .btn{flex:1}
+
+/* ---------- empty ---------- */
+.empty{text-align:center;padding:44px 20px;color:var(--sub)}
+.empty .icon{font-size:34px;opacity:.5;margin-bottom:8px}
+.empty .t{font-size:14px}
+
+/* ---------- stats ---------- */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#fff;border-radius:14px;padding:13px 8px;text-align:center;box-shadow:var(--shadow);border:1px solid rgba(233,237,245,.8)}
+.stat .n{font-size:22px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat .l{font-size:11.5px;color:var(--sub);margin-top:2px}
+.stat.warn .n{color:var(--orange)}
+.stat.good .n{color:var(--green)}
+.stat.blue .n{color:var(--blue)}
+.table{width:100%;border-collapse:collapse;font-size:13px}
+.table th{font-size:11.5px;color:var(--sub);font-weight:600;text-align:center;padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.table td{padding:10px 4px;text-align:center;border-bottom:1px solid #f2f5fa}
+.table td.name{text-align:left;font-weight:600;white-space:nowrap}
+.table tr:last-child td{border-bottom:none}
+.table .num{font-variant-numeric:tabular-nums;font-weight:600}
+.table .num.z{color:#c2c9d6;font-weight:400}
+
+/* ---------- detail page ---------- */
+.back{
+  display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:#4a566b;
+  padding:9px 0 12px;
+}
+.detail-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:2px}
+.detail-head .student{font-size:20px;margin:0}
+.imgwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+.imgwall a{display:block;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#f0f3f9}
+.imgwall img{width:100%;height:100%;object-fit:cover;display:block}
+.tip{font-size:12.5px;color:var(--sub);background:#f7f9fd;border-radius:10px;padding:10px 12px;line-height:1.6}
+
+/* ---------- tabbar ---------- */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:rgba(255,255,255,.96);
+  border-top:1px solid var(--line);
+  display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  max-width:760px;margin:0 auto;
+}
+.tab{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;color:#93a0b4;font-size:11px;font-weight:500;border-radius:10px}
+.tab .ic{font-size:19px;line-height:1}
+.tab.on{color:var(--blue)}
+.tab .badge{
+  position:absolute;top:2px;left:50%;margin-left:5px;
+  background:var(--red);color:#fff;font-size:10px;min-width:16px;height:16px;border-radius:8px;
+  display:none;place-items:center;padding:0 4px;font-weight:600;
+}
+.tab .badge.on{display:grid}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;top:64px;transform:translate(-50%,-14px);z-index:100;
+  background:rgba(20,26,36,.9);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;
+  opacity:0;pointer-events:none;transition:.2s;max-width:80vw;text-align:center;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:rgba(200,45,49,.94)}
+@media (max-width:380px){ .stat .n{font-size:19px} }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== header ===== -->
+  <header>
+    <div class="brand">
+      <div class="logo">答</div>
+      <h1>答疑分题台</h1>
+    </div>
+    <button class="ident" id="identBtn"><span class="dot"></span><span id="identText">选择身份</span></button>
+  </header>
+
+  <!-- ===== View: 发题 ===== -->
+  <section class="view on" id="view-upload">
+    <div class="card">
+      <div class="field">
+        <label class="label">学生姓名 <span class="opt">必填</span></label>
+        <input class="input" id="fStudent" list="studentList" placeholder="输入或选择学生姓名" autocomplete="off">
+        <datalist id="studentList"></datalist>
+      </div>
+
+      <div class="field">
+        <label class="label">科目 <span class="opt">必填 · 一单只对应一科</span></label>
+        <div class="chips" id="subjectChips"></div>
+      </div>
+
+      <div class="field">
+        <label class="label">紧急程度</label>
+        <div class="chips" id="urgencyChips"></div>
+      </div>
+
+      <div class="field">
+        <label class="label">备注 <span class="opt">选填</span></label>
+        <textarea class="input" id="fRemark" rows="2" placeholder="学生具体卡在哪，比如：并联电路不太清楚"></textarea>
+      </div>
+
+      <div class="field">
+        <label class="label">题目图片 <span class="opt">可一次选多张，整批算一张单</span></label>
+        <div class="drop" id="drop">
+          <div class="big" id="dropText">点这里批量上传题目</div>
+          <div class="small">同一学生的多道题一次传完，只生成一张答疑单</div>
+          <div class="pick-btns">
+            <button class="pick" id="btnCamera">拍照</button>
+            <button class="pick" id="btnAlbum">从相册选</button>
+          </div>
+        </div>
+        <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
+        <input type="file" id="fileAlbum" accept="image/*" multiple hidden>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+    </div>
+
+    <button class="btn primary" id="btnSubmit">提交答疑单</button>
+    <div style="height:14px"></div>
+  </section>
+
+  <!-- ===== View: 待认领 ===== -->
+  <section class="view" id="view-pool">
+    <div class="section-title">
+      <h2>待认领</h2>
+      <span class="hint" id="poolCount">共 0 张</span>
+    </div>
+    <div class="chips" id="poolFilter" style="margin-bottom:10px"></div>
+    <div id="poolList"></div>
+  </section>
+
+  <!-- ===== View: 我的 ===== -->
+  <section class="view" id="view-mine">
+    <div class="section-title">
+      <h2 id="mineTitle">我的答疑单</h2>
+      <span class="hint" id="mineHint"></span>
+    </div>
+    <div class="chips" id="mineFilter" style="margin-bottom:10px"></div>
+    <div id="mineList"></div>
+  </section>
+
+  <!-- ===== View: 统计 ===== -->
+  <section class="view" id="view-stats">
+    <div class="section-title"><h2>整体进度</h2><span class="hint" id="statsTime"></span></div>
+    <div class="grid4" id="summaryGrid"></div>
+
+    <div class="section-title"><h2>每位老师手头还有多少</h2><span class="hint">未完成＝答疑中</span></div>
+    <div class="card" style="padding:10px 12px"><div id="teacherTable"></div></div>
+
+    <div class="section-title"><h2>各科目剩余</h2></div>
+    <div class="card" style="padding:10px 12px"><div id="subjectTable"></div></div>
+    <div style="height:8px"></div>
+  </section>
+
+  <!-- ===== View: 设置 ===== -->
+  <section class="view" id="view-settings">
+    <div class="section-title"><h2>公网网址</h2><span class="hint">发给老师就能用</span></div>
+    <div class="card">
+      <div id="accessUrl" style="font-size:15px;font-weight:600;word-break:break-all;color:#2a55c0"></div>
+      <div id="accessTip" style="font-size:12px;color:#8b96a8;margin-top:6px"></div>
+      <div class="acts" style="margin-top:10px">
+        <button class="btn ghost small" id="btnCopyUrl" style="flex:1">复制网址</button>
+        <button class="btn ghost small" id="btnExport" style="flex:1">导出明细 CSV</button>
+      </div>
+      <div id="qrBox" style="margin-top:14px;text-align:center"></div>
+    </div>
+
+    <div class="section-title"><h2>老师与可教科目</h2><span class="hint">点科目可切换</span></div>
+    <div id="teacherAdmin"></div>
+    <div class="card">
+      <div class="field" style="margin-bottom:10px">
+        <label class="label">新增老师</label>
+        <input class="input" id="newTeacherName" placeholder="老师姓名">
+      </div>
+      <div class="chips" id="newTeacherSubs" style="margin-bottom:12px"></div>
+      <button class="btn ghost small" id="btnAddTeacher" style="width:100%">添加到名单</button>
+    </div>
+    <div style="font-size:12px;color:#93a0b4;text-align:center;padding:6px 0 20px">
+      数据保存在电脑本机，关掉页面不会丢
+    </div>
+  </section>
+
+  <!-- ===== View: 身份 ===== -->
+  <section class="view" id="view-ident">
+    <button class="back" data-back="1">‹ 返回</button>
+    <div class="section-title" style="margin-top:0"><h2>你是谁</h2><span class="hint">选一次就记住</span></div>
+    <div id="identBody"></div>
+    <div style="height:14px"></div>
+  </section>
+
+  <!-- ===== View: 答疑单详情 ===== -->
+  <section class="view" id="view-detail">
+    <button class="back" data-back="1">‹ 返回</button>
+    <div id="detailBody"></div>
+  </section>
+</div>
+
+<!-- ===== tabbar ===== -->
+<nav class="tabbar">
+  <button class="tab on" data-view="upload"><span class="ic">✚</span>发题</button>
+  <button class="tab" data-view="pool"><span class="ic">☰</span>待认领<span class="badge" id="badgePool"></span></button>
+  <button class="tab" data-view="mine"><span class="ic">✓</span>我的<span class="badge" id="badgeMine"></span></button>
+  <button class="tab" data-view="stats"><span class="ic">▤</span>统计</button>
+  <button class="tab" data-view="settings"><span class="ic">⚙</span>设置</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   状态
+============================================================ */
+const S = {
+  cfg: {subjects:[], urgencies:[], teachers:[]},
+  identity: {role:'submitter', name:'发题人', teacherId:null},
+  draft: [],
+  form: {subject:'', urgency:'普通'},
+  view: 'upload',
+  prevView: 'upload',
+  poolFilter: '全部',
+  mineFilter: 'open',
+  stats: null,
+  submitting: false
+};
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ============================================================
+   工具
+============================================================ */
+async function api(path, body){
+  const opt = body === undefined ? {} : {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+  };
+  let r, text;
+  try { r = await fetch(path, opt); text = await r.text(); }
+  catch(e){ throw new Error('连不上服务，请确认启动窗口还开着'); }
+  let j;
+  try { j = JSON.parse(text); } catch(e){ throw new Error('返回格式异常'); }
+  if(!r.ok || j.error) throw new Error(j.error || ('请求失败 ' + r.status));
+  return j;
+}
+
+function toast(msg, err){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast on' + (err ? ' err' : '');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(()=>{ t.className = 'toast'; }, 2400);
+}
+
+function shortTime(s){
+  if(!s) return '';
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if(!m) return s;
+  const sameYear = Number(m[1]) === new Date().getFullYear();
+  return (sameYear ? '' : m[1].slice(2)+'-') + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5];
+}
+
+function saveIdentity(){ localStorage.setItem('dd_identity', JSON.stringify(S.identity)); }
+
+function loadIdentity(){
+  try {
+    const raw = localStorage.getItem('dd_identity');
+    if(raw) S.identity = JSON.parse(raw);
+  } catch(e){}
+  if(!S.identity || !S.identity.role){
+    S.identity = {role:'submitter', name:'发题人', teacherId:null};
+  }
+}
+
+function isTeacher(){ return S.identity && S.identity.role === 'teacher' && !!S.identity.teacherId; }
+
+function renderIdentity(){
+  const btn = $('#identBtn');
+  if(isTeacher()){
+    btn.classList.remove('submitter');
+    $('#identText').textContent = S.identity.name + ' 老师';
+  } else {
+    btn.classList.add('submitter');
+    $('#identText').textContent = S.identity.name || '发题人';
+  }
+}
+
+/* ============================================================
+   图片压缩
+============================================================ */
+function fileToDataURL(file, maxSide = 1500, quality = 0.82){
+  return new Promise((resolve, reject)=>{
+    if(!file.type.startsWith('image/')) return reject(new Error('不是图片'));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = ()=>{
+      const w = img.naturalWidth, h = img.naturalHeight;
+      const scale = Math.min(1, maxSide / Math.max(w, h));
+      const c = document.createElement('canvas');
+      c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error('图片读取失败')); };
+    img.src = url;
+  });
+}
+
+async function addFiles(files){
+  const list = Array.from(files || []).filter(f => f.type.startsWith('image/'));
+  if(!list.length) return;
+  if(S.draft.length + list.length > 30) toast('一张单最多 30 张，多出的请分单提交', true);
+  for(const f of list.slice(0, 30 - S.draft.length)){
+    try { S.draft.push(await fileToDataURL(f)); renderThumbs(); }
+    catch(e){ toast('有图片读取失败，已跳过', true); }
+  }
+  $('#dropText').textContent = S.draft.length ? `已选 ${S.draft.length} 张，可继续添加` : '点这里批量上传题目';
+}
+
+function renderThumbs(){
+  const box = $('#thumbs');
+  box.innerHTML = S.draft.map((src, i)=>`
+    <div class="thumb">
+      <img src="${src}" alt="">
+      <button class="x" data-i="${i}">✕</button>
+      <span class="idx">${i+1}</span>
+    </div>`).join('');
+  box.querySelectorAll('.x').forEach(b=>{
+    b.onclick = ()=>{
+      S.draft.splice(Number(b.dataset.i), 1);
+      renderThumbs();
+      $('#dropText').textContent = S.draft.length ? `已选 ${S.draft.length} 张，可继续添加` : '点这里批量上传题目';
+    };
+  });
+}
+
+/* ============================================================
+   发题页
+============================================================ */
+function renderFormChips(){
+  $('#subjectChips').innerHTML = S.cfg.subjects.map(s=>
+    `<button class="chip ${S.form.subject===s?'on':''}" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+  $('#subjectChips').querySelectorAll('.chip').forEach(c=>{
+    c.onclick = ()=>{ S.form.subject = c.dataset.s; renderFormChips(); };
+  });
+
+  $('#urgencyChips').innerHTML = (S.cfg.urgencies || ['普通','较急','紧急']).map(u=>{
+    const cls = u === '紧急' ? 'urgent' : (u === '较急' ? 'mid' : '');
+    return `<button class="chip ${cls} ${S.form.urgency===u?'on':''}" data-u="${esc(u)}">${esc(u)}</button>`;
+  }).join('');
+  $('#urgencyChips').querySelectorAll('.chip').forEach(c=>{
+    c.onclick = ()=>{ S.form.urgency = c.dataset.u; renderFormChips(); };
+  });
+}
+
+async function submitTicket(){
+  if(S.submitting) return;
+  const student = $('#fStudent').value.trim();
+  if(!student) return toast('先填学生姓名', true);
+  if(!S.form.subject) return toast('选一下科目', true);
+  if(!S.draft.length) return toast('还没上传题目图片', true);
+
+  S.submitting = true;
+  const btn = $('#btnSubmit');
+  btn.disabled = true; btn.textContent = '正在上传…';
+  try {
+    const res = await api('/api/tickets', {
+      student,
+      subject: S.form.subject,
+      urgency: S.form.urgency,
+      remark: $('#fRemark').value.trim(),
+      submitter: '',
+      images: S.draft
+    });
+    toast('已生成答疑单 ' + res.code);
+    S.draft = []; renderThumbs();
+    $('#fRemark').value = '';
+    $('#dropText').textContent = '点这里批量上传题目';
+    $('#fileAlbum').value = ''; $('#fileCamera').value = '';
+    loadStudents();
+    refreshBadges();
+  } catch(e){
+    toast(e.message, true);
+  } finally {
+    S.submitting = false;
+    btn.disabled = false; btn.textContent = '提交答疑单';
+  }
+}
+
+async function loadStudents(){
+  try {
+    const r = await api('/api/students');
+    $('#studentList').innerHTML = (r.names || []).map(n=>`<option value="${esc(n)}">`).join('');
+  } catch(e){}
+}
+
+/* ============================================================
+   卡片
+============================================================ */
+function ticketCard(t, mode){
+  const stText = {pending:'待认领', claimed:'答疑中', done:'已完成'}[t.status] || t.status;
+  const mine = isTeacher() && t.teacher_id === S.identity.teacherId;
+  const imgs = (t.images || []).slice(0, 6);
+
+  let acts = '';
+  if(mode === 'pool'){
+    acts = t.status === 'pending'
+      ? `<button class="btn primary small" style="flex:1" data-claim="${t.id}">认领这一单</button>`
+      : `<button class="btn ghost small" style="flex:1" data-open="${t.id}">查看</button>`;
+  } else {
+    acts = `<button class="btn ghost small" style="flex:1" data-open="${t.id}">查看题目</button>`;
+    if(t.status === 'claimed' && mine){
+      acts += `<button class="btn green small" style="flex:1" data-open="${t.id}">去完成</button>`;
+    }
+  }
+
+  return `
+  <div class="tcard ${t.status==='done'?'done':''}">
+    <div class="trow1">
+      <span class="tag subject">${esc(t.subject)}</span>
+      <span class="tag u-${esc(t.urgency)}">${esc(t.urgency)}</span>
+      <span class="tag s-${t.status}">${stText}</span>
+      <span class="code">${esc(t.code)}</span>
+    </div>
+    <div class="student">${esc(t.student)}</div>
+    ${t.remark ? `<div class="remark">${esc(t.remark)}</div>` : ''}
+    ${imgs.length ? `<div class="strip">${imgs.map((f,i)=>
+        `<img src="/uploads/${esc(f)}" alt="题目${i+1}" loading="lazy" data-open="${t.id}">`).join('')}
+        ${t.q_count > 6 ? `<div style="align-self:center;font-size:12px;color:#6b7686;flex:none">共 ${t.q_count} 张</div>`:''}
+      </div>` : ''}
+    <div class="meta">
+      <span>提交 ${shortTime(t.created_at)}</span>
+      ${t.teacher_name ? `<span>${esc(t.teacher_name)}</span>` : ''}
+      ${t.finished_at ? `<span>完成 ${shortTime(t.finished_at)}</span>` : ''}
+      ${t.submitter ? `<span>发题 ${esc(t.submitter)}</span>` : ''}
+    </div>
+    <div class="acts">${acts}</div>
+  </div>`;
+}
+
+function bindCards(root){
+  root.querySelectorAll('[data-claim]').forEach(b=>{
+    b.onclick = ()=> claimTicket(Number(b.dataset.claim));
+  });
+  root.querySelectorAll('[data-open]').forEach(b=>{
+    if(b.tagName === 'IMG') return;
+    b.onclick = ()=> openTicket(Number(b.dataset.open));
+  });
+}
+
+/* ============================================================
+   待认领
+============================================================ */
+function renderPoolFilter(){
+  const items = ['全部'].concat(S.cfg.subjects);
+  $('#poolFilter').innerHTML = items.map(s=>
+    `<button class="chip ${S.poolFilter===s?'on':''}" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+  $('#poolFilter').querySelectorAll('.chip').forEach(c=>{
+    c.onclick = ()=>{ S.poolFilter = c.dataset.s; renderPoolFilter(); loadPool(); };
+  });
+}
+
+async function loadPool(){
+  const box = $('#poolList');
+  try {
+    const r = await api('/api/tickets?status=pending');
+    let list = r.tickets || [];
+    if(S.poolFilter !== '全部') list = list.filter(t => t.subject === S.poolFilter);
+    if(isTeacher() && (S.identity.subjects || []).length){
+      list.sort((a,b)=> (S.identity.subjects.includes(b.subject)?1:0) - (S.identity.subjects.includes(a.subject)?1:0));
+    }
+    $('#poolCount').textContent = `共 ${list.length} 张`;
+    if(!list.length){
+      box.innerHTML = `<div class="empty"><div class="icon">✓</div><div class="t">暂时没有待认领的题</div></div>`;
+      return;
+    }
+    box.innerHTML = list.map(t=>ticketCard(t, 'pool')).join('');
+    bindCards(box);
+  } catch(e){
+    box.innerHTML = `<div class="empty"><div class="t">${esc(e.message)}</div></div>`;
+  }
+}
+
+async function claimTicket(id){
+  if(!isTeacher()){ toast('先选一下你是哪位老师', true); return setView('ident'); }
+  const btn = document.querySelector(`[data-claim="${id}"]`);
+  if(btn){ btn.disabled = true; btn.textContent = '认领中…'; }
+  try {
+    await api('/api/tickets/claim', {id, teacher_id: S.identity.teacherId});
+    toast('已认领，去"我的"查看');
+    await Promise.all([loadPool(), refreshBadges()]);
+  } catch(e){
+    toast(e.message, true);
+    if(btn){ btn.disabled = false; btn.textContent = '认领这一单'; }
+  }
+}
+
+/* ============================================================
+   我的
+============================================================ */
+function renderMineFilter(){
+  const opts = isTeacher()
+    ? [['open','手头未完成'],['done','我已完成'],['all','全部']]
+    : [['open','未完成'],['done','已完成'],['all','全部']];
+  $('#mineFilter').innerHTML = opts.map(([k,label])=>
+    `<button class="chip ${S.mineFilter===k?'on':''}" data-k="${k}">${label}</button>`).join('');
+  $('#mineFilter').querySelectorAll('.chip').forEach(c=>{
+    c.onclick = ()=>{ S.mineFilter = c.dataset.k; renderMineFilter(); loadMine(); };
+  });
+}
+
+async function loadMine(){
+  const box = $('#mineList');
+  const teacherMode = isTeacher();
+  $('#mineTitle').textContent = teacherMode ? '我领的答疑单' : '全部答疑单';
+  $('#mineHint').textContent = teacherMode ? (S.identity.name + ' 老师') : '发题人视角';
+
+  try {
+    let list = [];
+    if(teacherMode){
+      const q = S.mineFilter === 'all' ? 'all' : (S.mineFilter === 'done' ? 'done' : 'claimed');
+      const r = await api(`/api/tickets?status=${q}&teacher=${S.identity.teacherId}`);
+      list = r.tickets || [];
+    } else {
+      const q = S.mineFilter === 'all' ? 'all' : (S.mineFilter === 'done' ? 'done' : 'open');
+      const r = await api('/api/tickets?status=' + q);
+      list = r.tickets || [];
+    }
+    if(!list.length){
+      box.innerHTML = `<div class="empty"><div class="icon">☰</div><div class="t">${teacherMode?'还没领题，去"待认领"挑一单':'还没有答疑单'}</div></div>`;
+      return;
+    }
+    box.innerHTML = list.map(t=>ticketCard(t,'mine')).join('');
+    bindCards(box);
+  } catch(e){
+    box.innerHTML = `<div class="empty"><div class="t">${esc(e.message)}</div></div>`;
+  }
+}
+
+/* ============================================================
+   答疑单详情页
+============================================================ */
+async function openTicket(id){
+  S.detailId = id;
+  setView('detail');
+  const box = $('#detailBody');
+  box.innerHTML = '<div class="empty"><div class="t">加载中…</div></div>';
+  let t;
+  try {
+    const r = await api('/api/tickets?id=' + id);
+    t = (r.tickets || [])[0];
+  } catch(e){
+    box.innerHTML = `<div class="empty"><div class="t">${esc(e.message)}</div></div>`;
+    return;
+  }
+  if(!t){ box.innerHTML = '<div class="empty"><div class="t">答疑单不存在</div></div>'; return; }
+
+  const stText = {pending:'待认领', claimed:'答疑中', done:'已完成'}[t.status];
+  const mine = isTeacher() && t.teacher_id === S.identity.teacherId;
+  const canFinish = t.status === 'claimed' && mine;
+
+  box.innerHTML = `
+    <div class="detail-head">
+      <div class="student">${esc(t.student)}</div>
+      <span class="tag subject">${esc(t.subject)}</span>
+      <span class="tag u-${esc(t.urgency)}">${esc(t.urgency)}</span>
+      <span class="tag s-${t.status}">${stText}</span>
+    </div>
+    <div class="code" style="margin:0 0 10px">${esc(t.code)}</div>
+
+    ${t.remark ? `<div class="remark" style="margin-top:0">${esc(t.remark)}</div>` : ''}
+
+    <div class="card" style="margin-top:12px">
+      <div class="label" style="margin-bottom:2px">题目图片 · ${t.q_count} 张</div>
+      <div class="imgwall">
+        ${(t.images||[]).map((f,i)=>`<a href="/uploads/${esc(f)}" target="_blank" rel="noopener">
+            <img src="/uploads/${esc(f)}" alt="题目${i+1}" loading="lazy"></a>`).join('')}
+      </div>
+      <div class="tip" style="margin-top:12px">点图片可放大查看（在新窗口用双指缩放）</div>
+    </div>
+
+    <div class="card">
+      <div class="meta" style="margin-top:0">
+        <span>提交 ${shortTime(t.created_at)}</span>
+        ${t.teacher_name ? `<span>负责 ${esc(t.teacher_name)}</span>` : '<span>还没人认领</span>'}
+        ${t.claimed_at ? `<span>认领 ${shortTime(t.claimed_at)}</span>` : ''}
+        ${t.finished_at ? `<span>完成 ${shortTime(t.finished_at)}</span>` : ''}
+        ${t.submitter ? `<span>发题 ${esc(t.submitter)}</span>` : ''}
+      </div>
+      ${t.answer_note ? `<div class="label" style="margin-top:14px;margin-bottom:4px">答疑说明</div>
+        <div class="remark" style="margin:0">${esc(t.answer_note)}</div>` : ''}
+      ${(t.answer_images||[]).length ? `<div class="label" style="margin-top:12px;margin-bottom:4px">答疑图片</div>
+        <div class="imgwall">${t.answer_images.map(f=>`<a href="/uploads/${esc(f)}" target="_blank" rel="noopener">
+          <img src="/uploads/${esc(f)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
+    </div>
+
+    ${t.status === 'pending' ? `
+      <div class="card">
+        <div class="label">这一单还没人接</div>
+        ${isTeacher()
+          ? `<button class="btn primary" id="btnClaimOne">我来认领</button>`
+          : `<div class="tip">切换到老师身份后，就能在这里认领。</div>`}
+      </div>` : ''}
+
+    ${canFinish ? `
+      <div class="card">
+        <div class="field">
+          <label class="label">答疑说明 <span class="opt">选填</span></label>
+          <textarea class="input" id="fAnswerNote" rows="2" placeholder="比如：并联分流已讲清，学生会了"></textarea>
+        </div>
+        <div class="field">
+          <label class="label">答疑图片 <span class="opt">选填，可传板书或过程</span></label>
+          <div class="pick-btns">
+            <button class="pick" id="btnAnsCamera">拍照</button>
+            <button class="pick" id="btnAnsAlbum">从相册选</button>
+          </div>
+          <input type="file" id="ansCamera" accept="image/*" capture="environment" hidden>
+          <input type="file" id="ansAlbum" accept="image/*" multiple hidden>
+          <div class="thumbs" id="ansThumbs"></div>
+        </div>
+        <button class="btn green" id="btnDoFinish">标记已完成</button>
+        <button class="btn ghost small" id="btnHandback" style="width:100%;margin-top:10px">答不了，退回公共池</button>
+      </div>` : ''}
+  `;
+
+  const c = $('#btnClaimOne');
+  if(c) c.onclick = ()=> claimTicket(t.id).then(()=> openTicket(t.id));
+
+  const hb = $('#btnHandback');
+  if(hb) hb.onclick = async ()=>{
+    try { await api('/api/tickets/handback', {id:t.id}); toast('已退回公共池');
+      refreshBadges(); setView('mine'); }
+    catch(e){ toast(e.message, true); }
+  };
+
+  const draft = [];
+  const renderAns = ()=>{
+    $('#ansThumbs').innerHTML = draft.map((s,i)=>
+      `<div class="thumb"><img src="${s}" alt=""><button class="x" data-i="${i}">✕</button></div>`).join('');
+    $('#ansThumbs').querySelectorAll('.x').forEach(b=>{
+      b.onclick = ()=>{ draft.splice(Number(b.dataset.i),1); renderAns(); };
+    });
+  };
+  const grab = async files=>{
+    for(const f of Array.from(files||[]).slice(0, 10 - draft.length)){
+      try { draft.push(await fileToDataURL(f, 1500, 0.8)); renderAns(); } catch(e){}
+    }
+  };
+  const cam = $('#btnAnsCamera'), alb = $('#btnAnsAlbum');
+  if(cam) cam.onclick = ()=> $('#ansCamera').click();
+  if(alb) alb.onclick = ()=> $('#ansAlbum').click();
+  if($('#ansCamera')) $('#ansCamera').onchange = e => { grab(e.target.files); e.target.value=''; };
+  if($('#ansAlbum')) $('#ansAlbum').onchange = e => { grab(e.target.files); e.target.value=''; };
+
+  const df = $('#btnDoFinish');
+  if(df) df.onclick = async ()=>{
+    df.disabled = true; df.textContent = '提交中…';
+    try {
+      await api('/api/tickets/finish', {id:t.id, note: $('#fAnswerNote').value.trim(), images: draft});
+      toast('已完成，辛苦了');
+      refreshBadges();
+      setView('mine');
+    } catch(e){
+      toast(e.message, true);
+      df.disabled = false; df.textContent = '标记已完成';
+    }
+  };
+}
+
+/* ============================================================
+   统计
+============================================================ */
+async function loadStats(){
+  try {
+    const r = await api('/api/stats');
+    S.stats = r;
+    const s = r.summary;
+    $('#statsTime').textContent = '更新 ' + shortTime(r.serverTime);
+    $('#summaryGrid').innerHTML = `
+      <div class="stat warn"><div class="n">${s.pending}</div><div class="l">待认领</div></div>
+      <div class="stat blue"><div class="n">${s.claimed}</div><div class="l">答疑中</div></div>
+      <div class="stat good"><div class="n">${s.done}</div><div class="l">已完成</div></div>
+      <div class="stat"><div class="n">${s.images}</div><div class="l">题目图片</div></div>`;
+
+    const teachers = r.teachers || [];
+    $('#teacherTable').innerHTML = teachers.length ? `
+      <table class="table">
+        <thead><tr><th style="text-align:left">老师</th><th>未完成</th><th>已完成</th><th>今日</th></tr></thead>
+        <tbody>${teachers.map(t=>`
+          <tr>
+            <td class="name">${esc(t.name)}<div style="font-weight:400;font-size:11px;color:#93a0b4">${(t.subjects||[]).join(' / ') || '未设置科目'}</div></td>
+            <td class="num ${t.open?'':'z'}">${t.open}</td>
+            <td class="num ${t.done?'':'z'}">${t.done}</td>
+            <td class="num ${t.today_done?'':'z'}">${t.today_done}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>` : '<div class="empty"><div class="t">还没有老师</div></div>';
+
+    const subs = r.subjects || [];
+    $('#subjectTable').innerHTML = `
+      <table class="table">
+        <thead><tr><th style="text-align:left">科目</th><th>待认领</th><th>答疑中</th><th>已完成</th></tr></thead>
+        <tbody>${subs.map(x=>`
+          <tr>
+            <td class="name">${esc(x.name)}</td>
+            <td class="num ${x.pending?'':'z'}">${x.pending}</td>
+            <td class="num ${x.claimed?'':'z'}">${x.claimed}</td>
+            <td class="num ${x.done?'':'z'}">${x.done}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch(e){
+    $('#summaryGrid').innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="t">${esc(e.message)}</div></div>`;
+  }
+}
+
+/* ============================================================
+   徽标
+============================================================ */
+async function refreshBadges(){
+  try {
+    const r = await api('/api/stats');
+    const s = r.summary;
+    const bp = $('#badgePool');
+    bp.textContent = s.pending;
+    bp.className = 'badge' + (s.pending ? ' on' : '');
+    const me = (r.teachers || []).find(t => t.id === S.identity.teacherId);
+    const bm = $('#badgeMine');
+    if(me && me.open){ bm.textContent = me.open; bm.className = 'badge on'; }
+    else { bm.className = 'badge'; }
+  } catch(e){}
+}
+
+/* ============================================================
+   身份页
+============================================================ */
+function renderIdentView(){
+  const bound = isTeacher();
+  const teachers = S.cfg.teachers || [];
+  const showList = bound ? !!S.identShowList : true;
+  let html = '';
+
+  if(bound){
+    html += `
+      <div class="card">
+        <div class="label" style="margin-bottom:6px">这台设备已绑定</div>
+        <div style="font-size:21px;font-weight:700;letter-spacing:.3px">${esc(S.identity.name)} <span style="font-size:14px;font-weight:500;color:#6b7686">老师</span></div>
+        <div class="tip" style="margin-top:10px">已经记住了，以后打开直接进来，不用再选。换手机或者换人才需要重新选一次。</div>
+        <div class="acts" style="margin-top:12px">
+          <button class="btn ghost small" id="btnChangeTeacher" style="flex:1">换一位老师</button>
+          <button class="btn ghost small" id="btnBeSubmitter" style="flex:1">改成发题人</button>
+        </div>
+      </div>`;
+  } else {
+    html += `
+      <div class="card">
+        <div class="label" style="margin-bottom:4px">发题人（教务 / 前台）</div>
+        <div class="tip">只负责收题、录题、看进度，不用填自己的名字。</div>
+        <button class="btn primary" id="btnBeSubmitter" style="margin-top:12px">用发题人身份进入</button>
+      </div>`;
+  }
+
+  if(showList){
+    html += `
+      <div class="section-title"><h2>我是老师</h2><span class="hint">点自己的名字就行</span></div>
+      <div class="card">
+        <div class="chips">
+          ${teachers.length ? teachers.map(t=>`
+            <button class="chip ${(S.identity.teacherId===t.id)?'on':''}" data-tid="${t.id}">
+              ${esc(t.name)}<span style="opacity:.7;font-weight:400"> · ${(t.subjects||[]).join('/')||'未设置科目'}</span>
+            </button>`).join('') : '<div class="tip">还没有老师，先去「设置」里添加</div>'}
+        </div>
+        <div class="tip" style="margin-top:10px">选一次就记住，下次打开直接进来。</div>
+      </div>`;
+  }
+
+  $('#identBody').innerHTML = html;
+
+  const cb = $('#btnChangeTeacher');
+  if(cb) cb.onclick = ()=>{ S.identShowList = true; renderIdentView(); };
+
+  const sb = $('#btnBeSubmitter');
+  if(sb) sb.onclick = ()=>{
+    S.identity = {role:'submitter', name:'发题人', teacherId:null, subjects:[]};
+    saveIdentity(); renderIdentity(); refreshBadges();
+    toast('已切换成发题人');
+    S.identShowList = false;
+    setView('upload');
+  };
+
+  $('#identBody').querySelectorAll('[data-tid]').forEach(b=>{
+    b.onclick = ()=>{
+      const t = teachers.find(x=>x.id === Number(b.dataset.tid));
+      if(!t) return;
+      S.identity = {role:'teacher', name:t.name, teacherId:t.id, subjects:t.subjects||[]};
+      saveIdentity(); renderIdentity(); refreshBadges();
+      toast('已记住：' + t.name + ' 老师');
+      S.identShowList = false;
+      setView('upload');
+    };
+  });
+}
+
+/* ============================================================
+   设置
+============================================================ */
+function renderTeacherAdmin(){
+  const box = $('#teacherAdmin');
+  const ts = S.cfg.teachers || [];
+  if(!ts.length){ box.innerHTML = '<div class="empty"><div class="t">还没有老师</div></div>'; return; }
+  box.innerHTML = ts.map(t=>`
+    <div class="card" style="padding:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <input class="input" style="padding:9px 12px;font-weight:600" value="${esc(t.name)}" data-tname="${t.id}">
+        <button class="btn ghost tiny" data-tdel="${t.id}">移除</button>
+      </div>
+      <div class="chips">
+        ${S.cfg.subjects.map(s=>`<button class="chip ${(t.subjects||[]).includes(s)?'on':''}"
+          style="padding:6px 12px;font-size:13px" data-tid="${t.id}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}
+      </div>
+    </div>`).join('');
+
+  box.querySelectorAll('[data-tid][data-sub]').forEach(b=>{
+    b.onclick = async ()=>{
+      const id = Number(b.dataset.tid), sub = b.dataset.sub;
+      const t = S.cfg.teachers.find(x=>x.id===id);
+      let subs = (t.subjects||[]).slice();
+      subs = subs.includes(sub) ? subs.filter(x=>x!==sub) : subs.concat([sub]);
+      try {
+        await api('/api/teachers', {action:'update', id, subjects: subs});
+        t.subjects = subs; renderTeacherAdmin();
+      } catch(e){ toast(e.message, true); }
+    };
+  });
+  box.querySelectorAll('[data-tname]').forEach(inp=>{
+    inp.onchange = async ()=>{
+      const id = Number(inp.dataset.tname), name = inp.value.trim();
+      if(!name) return;
+      try { await api('/api/teachers', {action:'update', id, name}); await reloadConfig(); toast('已保存'); }
+      catch(e){ toast(e.message, true); }
+    };
+  });
+  box.querySelectorAll('[data-tdel]').forEach(b=>{
+    b.onclick = async ()=>{
+      if(!confirm('把这位老师从名单移除？已有的答疑单不受影响。')) return;
+      try { await api('/api/teachers', {action:'delete', id: Number(b.dataset.tdel)});
+        await reloadConfig(); toast('已移除'); }
+      catch(e){ toast(e.message, true); }
+    };
+  });
+}
+
+function renderNewTeacherChips(){
+  const box = $('#newTeacherSubs');
+  if(!box.dataset.sel) box.dataset.sel = '[]';
+  const sel = JSON.parse(box.dataset.sel);
+  box.innerHTML = S.cfg.subjects.map(s=>
+    `<button class="chip ${sel.includes(s)?'on':''}" style="padding:7px 13px;font-size:13px" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+  box.querySelectorAll('.chip').forEach(c=>{
+    c.onclick = ()=>{
+      const cur = JSON.parse(box.dataset.sel), s = c.dataset.s;
+      box.dataset.sel = JSON.stringify(cur.includes(s) ? cur.filter(x=>x!==s) : cur.concat([s]));
+      renderNewTeacherChips();
+    };
+  });
+}
+
+async function reloadConfig(){
+  S.cfg = await api('/api/config');
+  if(isTeacher()){
+    const t = (S.cfg.teachers||[]).find(x=>x.id===S.identity.teacherId);
+    if(t) S.identity.subjects = t.subjects;
+  }
+  renderFormChips(); renderPoolFilter(); renderTeacherAdmin(); renderNewTeacherChips();
+}
+
+/* ============================================================
+   视图切换
+============================================================ */
+const TAB_VIEWS = ['upload','pool','mine','stats','settings'];
+
+function setView(v){
+  if(S.view !== 'detail' && S.view !== 'ident') S.prevView = S.view;
+  if(v === 'ident' && S.view !== 'ident') S.identShowList = !isTeacher();
+  S.view = v;
+  $$('.view').forEach(x => x.classList.remove('on'));
+  const el = $('#view-' + v);
+  if(el) el.classList.add('on');
+  $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === v));
+  window.scrollTo(0, 0);
+  if(v === 'pool') loadPool();
+  if(v === 'mine'){ renderMineFilter(); loadMine(); }
+  if(v === 'stats') loadStats();
+  if(v === 'settings'){ renderTeacherAdmin(); renderNewTeacherChips(); refreshAccessUrl(); }
+  if(v === 'ident') renderIdentView();
+}
+
+/* ============================================================
+   访问地址
+============================================================ */
+function publicUrl(){
+  const pub = (S.cfg && S.cfg.publicUrl) || '';
+  if(pub) return pub;
+  const o = location.origin;
+  if(!o.includes('127.0.0.1') && !o.includes('localhost') && !/^http:\/\/192\./.test(o) && !/^http:\/\/10\./.test(o) && !/^http:\/\/172\./.test(o)) return o;
+  return '';
+}
+function refreshAccessUrl(){
+  const url = publicUrl();
+  const local = location.origin;
+  if(!url){
+    $('#accessUrl').textContent = local;
+    $('#accessTip').textContent = '公网通道还没建立（请用桌面的「启动答疑系统」双击启动，不要只开 python app.py）';
+    $('#qrBox').innerHTML = '';
+    return;
+  }
+  $('#accessUrl').textContent = url;
+  $('#accessTip').textContent = '老师微信里点开这个就行，不用连同一个 Wi-Fi。网址每次重启会变，变了重新复制一次。';
+  const draw = ()=>{
+    if(!window.QRCode) return;
+    const box = $('#qrBox');
+    box.innerHTML = '<div id="qrcode" style="display:inline-block;padding:8px;background:#fff"></div><div style="font-size:12px;color:#6b7686;margin-top:6px">老师扫码即可进入</div>';
+    new QRCode($('#qrcode'), {text: url, width: 132, height: 132, correctLevel: QRCode.CorrectLevel.M});
+  };
+  if(window.QRCode) return draw();
+  if(window.__qrLoading) return;
+  window.__qrLoading = true;
+  const s = document.createElement('script');
+  s.src = 'https://fastly.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+  s.onload = draw;
+  document.head.appendChild(s);
+}
+
+/* ============================================================
+   初始化
+============================================================ */
+async function boot(){
+  loadIdentity();
+  try { S.cfg = await api('/api/config'); }
+  catch(e){ toast(e.message, true); }
+  renderIdentity();
+  renderFormChips();
+  renderPoolFilter();
+  renderMineFilter();
+  renderThumbs();
+  loadStudents();
+  refreshBadges();
+  refreshAccessUrl();
+}
+
+/* ---- 事件 ---- */
+$('#identBtn').onclick = ()=> setView('ident');
+$('#btnSubmit').onclick = submitTicket;
+$('#btnCamera').onclick = ()=> $('#fileCamera').click();
+$('#btnAlbum').onclick = ()=> $('#fileAlbum').click();
+$('#drop').onclick = e => {
+  const t = e.target;
+  if(t.id === 'drop' || t.id === 'dropText' || t.classList.contains('small')) $('#fileAlbum').click();
+};
+$('#fileCamera').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('#fileAlbum').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$$('.tab').forEach(t => t.onclick = ()=> setView(t.dataset.view));
+$$('[data-back]').forEach(b => b.onclick = ()=> setView(S.prevView === 'detail' ? 'mine' : (S.prevView === 'ident' ? 'upload' : S.prevView)));
+
+$('#btnCopyUrl').onclick = async ()=>{
+  const t = publicUrl() || location.origin;
+  try { await navigator.clipboard.writeText(t); toast('网址已复制'); }
+  catch(e){ toast('复制失败，请手动选择文字', true); }
+};
+$('#btnExport').onclick = ()=>{ location.href = '/api/export.csv'; };
+$('#btnAddTeacher').onclick = async ()=>{
+  const name = $('#newTeacherName').value.trim();
+  if(!name) return toast('填老师姓名', true);
+  const subs = JSON.parse($('#newTeacherSubs').dataset.sel || '[]');
+  try {
+    await api('/api/teachers', {action:'add', name, subjects: subs});
+    $('#newTeacherName').value = '';
+    $('#newTeacherSubs').dataset.sel = '[]';
+    await reloadConfig();
+    toast('已添加 ' + name);
+  } catch(e){ toast(e.message, true); }
+};
+
+setInterval(()=>{
+  if(document.hidden) return;
+  if(S.view === 'pool') loadPool();
+  if(S.view === 'mine') loadMine();
+  if(S.view === 'stats') loadStats();
+  refreshBadges();
+}, 15000);
+
+boot();
+</script>
+</body>
+</html>

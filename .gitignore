@@ -1,0 +1,16 @@
+# 本地运行产生的数据，不进仓库
+data/
+uploads/
+*.log
+_run.*
+
+# 隧道客户端 53MB，不推上去（云端不需要它）
+cloudflared.exe
+tunnel.pid
+
+# 系统杂物
+__pycache__/
+*.pyc
+.venv/
+Thumbs.db
+.DS_Store
