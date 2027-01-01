@@ -131,7 +131,9 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
 .tag.u-紧急{background:var(--red-soft);color:#c9302c}
 .tag.s-pending{background:var(--orange-soft);color:#b56b00}
 .tag.s-claimed{background:var(--blue-soft);color:#2a55c0}
+.tag.s-review{background:#fff2e0;color:#b25b00;box-shadow:inset 0 0 0 1px #ffd8a8}
 .tag.s-done{background:var(--green-soft);color:#0b7a46}
+.tcard.review{border:1.5px solid #ffd8a8;background:#fffdf7}
 .code{margin-left:auto;font-size:11px;color:#9aa4b5;font-family:ui-monospace,Menlo,monospace}
 .student{font-size:18px;font-weight:700;letter-spacing:.2px;margin:2px 0 4px}
 .remark{font-size:13px;color:#5d6a80;background:#f7f9fd;border-radius:8px;padding:8px 10px;margin:8px 0}
@@ -140,6 +142,13 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
 .strip img{width:62px;height:62px;object-fit:cover;border-radius:9px;flex:none;border:1px solid var(--line);background:#f0f3f9}
 .acts{display:flex;gap:8px;margin-top:12px}
 .acts .btn{flex:1}
+
+/* ---------- 待确认提示条（出题人红点） ---------- */
+.notice{display:none;align-items:center;gap:10px;background:#fff8ec;border:1px solid #ffe1bd;border-radius:14px;padding:11px 13px;margin-bottom:12px;box-shadow:var(--shadow)}
+.notice.on{display:flex}
+.notice .dot{width:9px;height:9px;border-radius:50%;background:#ef4444;flex:none;box-shadow:0 0 0 4px rgba(239,68,68,.14)}
+.notice .txt{font-size:13.5px;color:#8a4b00;font-weight:600;line-height:1.45}
+.notice .go{margin-left:auto;flex:none;background:#ff7a18;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700}
 
 /* ---------- empty ---------- */
 .empty{text-align:center;padding:44px 20px;color:var(--sub)}
@@ -216,6 +225,11 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
 
   <!-- ===== View: 发题 ===== -->
   <section class="view on" id="view-upload">
+    <div class="notice" id="noticeUpload">
+      <span class="dot"></span>
+      <div class="txt" id="noticeUploadTxt"></div>
+      <button class="go" data-goreview="1">去确认</button>
+    </div>
     <div class="card">
       <div class="field">
         <label class="label">学生姓名 <span class="opt">必填</span></label>
@@ -270,6 +284,11 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
 
   <!-- ===== View: 我的 ===== -->
   <section class="view" id="view-mine">
+    <div class="notice" id="noticeMine">
+      <span class="dot"></span>
+      <div class="txt" id="noticeMineTxt"></div>
+      <button class="go" data-goreview="1">去确认</button>
+    </div>
     <div class="section-title">
       <h2 id="mineTitle">我的答疑单</h2>
       <span class="hint" id="mineHint"></span>
@@ -281,9 +300,9 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
   <!-- ===== View: 统计 ===== -->
   <section class="view" id="view-stats">
     <div class="section-title"><h2>整体进度</h2><span class="hint" id="statsTime"></span></div>
-    <div class="grid4" id="summaryGrid"></div>
+    <div class="grid4" id="summaryGrid" style="grid-template-columns:repeat(3,1fr)"></div>
 
-    <div class="section-title"><h2>每位老师手头还有多少</h2><span class="hint">未完成＝答疑中</span></div>
+    <div class="section-title"><h2>每位老师手头还有多少</h2><span class="hint">待确认＝老师已交回</span></div>
     <div class="card" style="padding:10px 12px"><div id="teacherTable"></div></div>
 
     <div class="section-title"><h2>各科目剩余</h2></div>
@@ -538,8 +557,12 @@ async function loadStudents(){
 /* ============================================================
    卡片
 ============================================================ */
+function stTextOf(st){
+  return {pending:'待认领', claimed:'答疑中', review:'待确认', done:'已完成'}[st] || st;
+}
+
 function ticketCard(t, mode){
-  const stText = {pending:'待认领', claimed:'答疑中', done:'已完成'}[t.status] || t.status;
+  const stText = stTextOf(t.status);
   const mine = isTeacher() && t.teacher_id === S.identity.teacherId;
   const imgs = (t.images || []).slice(0, 6);
 
@@ -553,10 +576,16 @@ function ticketCard(t, mode){
     if(t.status === 'claimed' && mine){
       acts += `<button class="btn green small" style="flex:1" data-open="${t.id}">去完成</button>`;
     }
+    if(t.status === 'review' && !isTeacher()){
+      acts += `<button class="btn green small" style="flex:1" data-confirm="${t.id}">确认完成</button>`;
+    }
+    if(t.status === 'review' && isTeacher()){
+      acts += `<button class="btn ghost small" style="flex:1" data-open="${t.id}">已交回·看详情</button>`;
+    }
   }
 
   return `
-  <div class="tcard ${t.status==='done'?'done':''}">
+  <div class="tcard ${t.status==='done'?'done':''} ${t.status==='review'?'review':''}">
     <div class="trow1">
       <span class="tag subject">${esc(t.subject)}</span>
       <span class="tag u-${esc(t.urgency)}">${esc(t.urgency)}</span>
@@ -572,7 +601,8 @@ function ticketCard(t, mode){
     <div class="meta">
       <span>提交 ${shortTime(t.created_at)}</span>
       ${t.teacher_name ? `<span>${esc(t.teacher_name)}</span>` : ''}
-      ${t.finished_at ? `<span>完成 ${shortTime(t.finished_at)}</span>` : ''}
+      ${t.finished_at ? `<span>交回 ${shortTime(t.finished_at)}</span>` : ''}
+      ${t.confirmed_at ? `<span>确认 ${shortTime(t.confirmed_at)}</span>` : ''}
       ${t.submitter ? `<span>发题 ${esc(t.submitter)}</span>` : ''}
     </div>
     <div class="acts">${acts}</div>
@@ -582,6 +612,9 @@ function ticketCard(t, mode){
 function bindCards(root){
   root.querySelectorAll('[data-claim]').forEach(b=>{
     b.onclick = ()=> claimTicket(Number(b.dataset.claim));
+  });
+  root.querySelectorAll('[data-confirm]').forEach(b=>{
+    b.onclick = ()=> confirmTicket(Number(b.dataset.confirm));
   });
   root.querySelectorAll('[data-open]').forEach(b=>{
     if(b.tagName === 'IMG') return;
@@ -637,12 +670,47 @@ async function claimTicket(id){
 }
 
 /* ============================================================
+   出题人确认（老师交回后，出题人点才算真正完成）
+============================================================ */
+async function confirmTicket(id){
+  const btn = document.querySelector(`[data-confirm="${id}"]`);
+  if(btn){ btn.disabled = true; btn.textContent = '确认中…'; }
+  try {
+    await api('/api/tickets/confirm', {id});
+    toast('已确认完成，这一单正式结单');
+    await afterChange();
+    if(S.view === 'detail' && S.detailId === id) openTicket(id);
+  } catch(e){
+    toast(e.message, true);
+    if(btn){ btn.disabled = false; btn.textContent = '确认完成'; }
+  }
+}
+
+async function rejectTicket(id, back){
+  const tip = back === 'pool' ? '确定退回公共池，让别的老师重新接？' : '确定退回给这位老师重讲？';
+  if(!window.confirm(tip)) return;
+  try {
+    await api('/api/tickets/reject', {id, back});
+    toast(back === 'pool' ? '已退回公共池' : '已退回给老师');
+    await afterChange();
+    if(S.view === 'detail' && S.detailId === id) openTicket(id);
+  } catch(e){ toast(e.message, true); }
+}
+
+async function afterChange(){
+  await refreshBadges();
+  if(S.view === 'mine') await loadMine();
+  if(S.view === 'pool') await loadPool();
+  if(S.view === 'stats') await loadStats();
+}
+
+/* ============================================================
    我的
 ============================================================ */
 function renderMineFilter(){
   const opts = isTeacher()
-    ? [['open','手头未完成'],['done','我已完成'],['all','全部']]
-    : [['open','未完成'],['done','已完成'],['all','全部']];
+    ? [['open','手头未完成'],['review','已交回待确认'],['done','我已完成'],['all','全部']]
+    : [['review','待我确认'],['open','未完成'],['done','已完成'],['all','全部']];
   $('#mineFilter').innerHTML = opts.map(([k,label])=>
     `<button class="chip ${S.mineFilter===k?'on':''}" data-k="${k}">${label}</button>`).join('');
   $('#mineFilter').querySelectorAll('.chip').forEach(c=>{
@@ -659,16 +727,25 @@ async function loadMine(){
   try {
     let list = [];
     if(teacherMode){
-      const q = S.mineFilter === 'all' ? 'all' : (S.mineFilter === 'done' ? 'done' : 'claimed');
+      const q = S.mineFilter === 'all' ? 'all'
+        : (S.mineFilter === 'done' ? 'done' : (S.mineFilter === 'review' ? 'review' : 'claimed'));
       const r = await api(`/api/tickets?status=${q}&teacher=${S.identity.teacherId}`);
       list = r.tickets || [];
     } else {
-      const q = S.mineFilter === 'all' ? 'all' : (S.mineFilter === 'done' ? 'done' : 'open');
+      const q = S.mineFilter === 'all' ? 'all'
+        : (S.mineFilter === 'done' ? 'done' : (S.mineFilter === 'review' ? 'review' : 'todo'));
       const r = await api('/api/tickets?status=' + q);
       list = r.tickets || [];
     }
     if(!list.length){
-      box.innerHTML = `<div class="empty"><div class="icon">☰</div><div class="t">${teacherMode?'还没领题，去"待认领"挑一单':'还没有答疑单'}</div></div>`;
+      let emptyTip;
+      if(teacherMode){
+        emptyTip = S.mineFilter === 'review' ? '交回的单都在这，出题人确认后就结单了'
+          : (S.mineFilter === 'open' ? '手头没有没做完的题了' : '这里还没有单子');
+      } else {
+        emptyTip = S.mineFilter === 'review' ? '没有要你确认的单' : '还没有答疑单';
+      }
+      box.innerHTML = `<div class="empty"><div class="icon">☰</div><div class="t">${emptyTip}</div></div>`;
       return;
     }
     box.innerHTML = list.map(t=>ticketCard(t,'mine')).join('');
@@ -696,9 +773,10 @@ async function openTicket(id){
   }
   if(!t){ box.innerHTML = '<div class="empty"><div class="t">答疑单不存在</div></div>'; return; }
 
-  const stText = {pending:'待认领', claimed:'答疑中', done:'已完成'}[t.status];
+  const stText = stTextOf(t.status);
   const mine = isTeacher() && t.teacher_id === S.identity.teacherId;
   const canFinish = t.status === 'claimed' && mine;
+  const canConfirm = t.status === 'review' && !isTeacher();
 
   box.innerHTML = `
     <div class="detail-head">
@@ -725,7 +803,8 @@ async function openTicket(id){
         <span>提交 ${shortTime(t.created_at)}</span>
         ${t.teacher_name ? `<span>负责 ${esc(t.teacher_name)}</span>` : '<span>还没人认领</span>'}
         ${t.claimed_at ? `<span>认领 ${shortTime(t.claimed_at)}</span>` : ''}
-        ${t.finished_at ? `<span>完成 ${shortTime(t.finished_at)}</span>` : ''}
+        ${t.finished_at ? `<span>交回 ${shortTime(t.finished_at)}</span>` : ''}
+        ${t.confirmed_at ? `<span>确认 ${shortTime(t.confirmed_at)}</span>` : ''}
         ${t.submitter ? `<span>发题 ${esc(t.submitter)}</span>` : ''}
       </div>
       ${t.answer_note ? `<div class="label" style="margin-top:14px;margin-bottom:4px">答疑说明</div>
@@ -759,13 +838,47 @@ async function openTicket(id){
           <input type="file" id="ansAlbum" accept="image/*" multiple hidden>
           <div class="thumbs" id="ansThumbs"></div>
         </div>
-        <button class="btn green" id="btnDoFinish">标记已完成</button>
+        <button class="btn green" id="btnDoFinish">讲完了，交回给出题人</button>
+        <div class="tip" style="margin-top:8px">交回后出题人会收到提示，他点「确认完成」这一单才真正结单。</div>
         <button class="btn ghost small" id="btnHandback" style="width:100%;margin-top:10px">答不了，退回公共池</button>
+      </div>` : ''}
+
+    ${canConfirm ? `
+      <div class="card" style="border:1.5px solid #ffd8a8;background:#fffdf7">
+        <div class="label" style="margin-bottom:4px">老师已交回，等你确认</div>
+        <div class="tip" style="margin-bottom:0">看过答疑说明/图片，没问题就点下面结单；有问题可以退回给老师重讲。</div>
+        <button class="btn green" id="btnConfirmDone" style="margin-top:12px">确认完成（结单）</button>
+        <div class="acts">
+          <button class="btn ghost small" id="btnBackTeacher">退回给老师重讲</button>
+          <button class="btn ghost small" id="btnBackPool">退回公共池</button>
+        </div>
+      </div>` : ''}
+
+    ${t.status === 'review' && isTeacher() ? `
+      <div class="card">
+        <div class="label" style="margin-bottom:4px">已交回，等出题人确认</div>
+        <div class="tip">出题人确认后这一单才真正结单，你的“手头未完成”已经先减掉了。</div>
+      </div>` : ''}
+
+    ${t.status === 'done' ? `
+      <div class="card">
+        <div class="label" style="margin-bottom:4px">这一单已经结单</div>
+        <div class="tip">出题人已确认完成${t.confirmed_at ? '（' + shortTime(t.confirmed_at) + '）' : ''}。</div>
       </div>` : ''}
   `;
 
   const c = $('#btnClaimOne');
   if(c) c.onclick = ()=> claimTicket(t.id).then(()=> openTicket(t.id));
+
+  const cd = $('#btnConfirmDone');
+  if(cd) cd.onclick = async ()=>{
+    cd.disabled = true; cd.textContent = '确认中…';
+    await confirmTicket(t.id);
+  };
+  const bt = $('#btnBackTeacher');
+  if(bt) bt.onclick = ()=> rejectTicket(t.id, 'claimed');
+  const bp = $('#btnBackPool');
+  if(bp) bp.onclick = ()=> rejectTicket(t.id, 'pool');
 
   const hb = $('#btnHandback');
   if(hb) hb.onclick = async ()=>{
@@ -798,12 +911,12 @@ async function openTicket(id){
     df.disabled = true; df.textContent = '提交中…';
     try {
       await api('/api/tickets/finish', {id:t.id, note: $('#fAnswerNote').value.trim(), images: draft});
-      toast('已完成，辛苦了');
+      toast('已交回，等出题人确认后结单');
       refreshBadges();
       setView('mine');
     } catch(e){
       toast(e.message, true);
-      df.disabled = false; df.textContent = '标记已完成';
+      df.disabled = false; df.textContent = '讲完了，交回给出题人';
     }
   };
 }
@@ -820,17 +933,20 @@ async function loadStats(){
     $('#summaryGrid').innerHTML = `
       <div class="stat warn"><div class="n">${s.pending}</div><div class="l">待认领</div></div>
       <div class="stat blue"><div class="n">${s.claimed}</div><div class="l">答疑中</div></div>
+      <div class="stat warn"><div class="n">${s.review||0}</div><div class="l">待确认</div></div>
       <div class="stat good"><div class="n">${s.done}</div><div class="l">已完成</div></div>
+      <div class="stat good"><div class="n">${s.today_done}</div><div class="l">今日完成</div></div>
       <div class="stat"><div class="n">${s.images}</div><div class="l">题目图片</div></div>`;
 
     const teachers = r.teachers || [];
     $('#teacherTable').innerHTML = teachers.length ? `
       <table class="table">
-        <thead><tr><th style="text-align:left">老师</th><th>未完成</th><th>已完成</th><th>今日</th></tr></thead>
+        <thead><tr><th style="text-align:left">老师</th><th>答疑中</th><th>待确认</th><th>已完成</th><th>今日</th></tr></thead>
         <tbody>${teachers.map(t=>`
           <tr>
             <td class="name">${esc(t.name)}<div style="font-weight:400;font-size:11px;color:#93a0b4">${(t.subjects||[]).join(' / ') || '未设置科目'}</div></td>
             <td class="num ${t.open?'':'z'}">${t.open}</td>
+            <td class="num ${t.review?'':'z'}">${t.review||0}</td>
             <td class="num ${t.done?'':'z'}">${t.done}</td>
             <td class="num ${t.today_done?'':'z'}">${t.today_done}</td>
           </tr>`).join('')}
@@ -840,12 +956,13 @@ async function loadStats(){
     const subs = r.subjects || [];
     $('#subjectTable').innerHTML = `
       <table class="table">
-        <thead><tr><th style="text-align:left">科目</th><th>待认领</th><th>答疑中</th><th>已完成</th></tr></thead>
+        <thead><tr><th style="text-align:left">科目</th><th>待认领</th><th>答疑中</th><th>待确认</th><th>已完成</th></tr></thead>
         <tbody>${subs.map(x=>`
           <tr>
             <td class="name">${esc(x.name)}</td>
             <td class="num ${x.pending?'':'z'}">${x.pending}</td>
             <td class="num ${x.claimed?'':'z'}">${x.claimed}</td>
+            <td class="num ${x.review?'':'z'}">${x.review||0}</td>
             <td class="num ${x.done?'':'z'}">${x.done}</td>
           </tr>`).join('')}
         </tbody>
@@ -867,9 +984,32 @@ async function refreshBadges(){
     bp.className = 'badge' + (s.pending ? ' on' : '');
     const me = (r.teachers || []).find(t => t.id === S.identity.teacherId);
     const bm = $('#badgeMine');
-    if(me && me.open){ bm.textContent = me.open; bm.className = 'badge on'; }
+    const mineN = isTeacher()
+      ? ((me && ((me.open || 0) + (me.review || 0))) || 0)
+      : (s.review || 0);
+    if(mineN){ bm.textContent = mineN; bm.className = 'badge on'; }
     else { bm.className = 'badge'; }
+    renderReviewNotice(s.review || 0, me);
   } catch(e){}
+}
+
+function renderReviewNotice(reviewN, me){
+  const boxes = [$('#noticeUpload'), $('#noticeMine')].filter(Boolean);
+  const teacherMode = isTeacher();
+  const n = teacherMode ? ((me && me.review) || 0) : reviewN;
+  boxes.forEach(box=>{
+    const txt = box.querySelector('.txt');
+    const go = box.querySelector('.go');
+    if(n > 0){
+      txt.textContent = teacherMode
+        ? `你已交回 ${n} 张，等出题人确认后正式结单`
+        : `有 ${n} 张老师已经讲完交回了，等你确认才算完成`;
+      if(go) go.textContent = teacherMode ? '查看' : '去确认';
+      box.classList.add('on');
+    } else {
+      box.classList.remove('on');
+    }
+  });
 }
 
 /* ============================================================
@@ -1102,6 +1242,7 @@ $('#fileCamera').onchange = e => { addFiles(e.target.files); e.target.value = ''
 $('#fileAlbum').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 $$('.tab').forEach(t => t.onclick = ()=> setView(t.dataset.view));
 $$('[data-back]').forEach(b => b.onclick = ()=> setView(S.prevView === 'detail' ? 'mine' : (S.prevView === 'ident' ? 'upload' : S.prevView)));
+$$('[data-goreview]').forEach(b => b.onclick = ()=>{ S.mineFilter = 'review'; setView('mine'); });
 
 $('#btnCopyUrl').onclick = async ()=>{
   const t = publicUrl() || location.origin;

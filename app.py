@@ -97,6 +97,7 @@ def init_db() -> None:
                     created_at TEXT NOT NULL,
                     claimed_at TEXT,
                     finished_at TEXT,
+                    confirmed_at TEXT,
                     answer_note TEXT
                 )""")
             conn.execute("""
@@ -145,21 +146,29 @@ def init_db() -> None:
     _migrate_images()
 
 
+def _table_cols(conn, table: str) -> set:
+    cols = set()
+    if CLOUD:
+        for r in conn.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_name=?", (table,)):
+            cols.add(r["column_name"])
+    else:
+        for r in conn.execute(f"PRAGMA table_info({table})"):
+            cols.add(r[1])
+    return cols
+
+
 def _migrate_images() -> None:
-    """给老库的 images 表补上 blob 列（图片字节入库，云端才有持久存储）。"""
+    """老库补列：images.blob（图片入库存云端持久）、tickets.confirmed_at（出题人确认完成）。"""
     conn = connect()
     try:
-        cols = set()
-        if CLOUD:
-            for r in conn.execute(
-                    "SELECT column_name FROM information_schema.columns WHERE table_name='images'"):
-                cols.add(r["column_name"])
-        else:
-            for r in conn.execute("PRAGMA table_info(images)"):
-                cols.add(r[1])
+        cols = _table_cols(conn, "images")
         if cols and "blob" not in cols:
             conn.execute("ALTER TABLE images ADD COLUMN blob BLOB")
-            conn.commit()
+        tcols = _table_cols(conn, "tickets")
+        if tcols and "confirmed_at" not in tcols:
+            conn.execute("ALTER TABLE tickets ADD COLUMN confirmed_at TEXT")
+        conn.commit()
     except Exception:
         try:
             conn.rollback()
@@ -224,7 +233,7 @@ def ticket_rows(conn, where: str = "", params: tuple = ()) -> list:
           (SELECT COUNT(*) FROM images i WHERE i.ticket_id=t.id AND i.kind='answer') AS a_count
         FROM tickets t {where}
         ORDER BY
-          CASE t.status WHEN 'pending' THEN 0 WHEN 'claimed' THEN 1 ELSE 2 END,
+          CASE t.status WHEN 'pending' THEN 0 WHEN 'claimed' THEN 1 WHEN 'review' THEN 2 ELSE 3 END,
           CASE t.urgency WHEN '紧急' THEN 0 WHEN '较急' THEN 1 ELSE 2 END,
           t.id DESC
         LIMIT 400
@@ -253,6 +262,8 @@ def api_tickets(conn, query: dict) -> dict:
         params.append(int(only_id))
     if status and status != "all":
         if status == "open":
+            conds.append("t.status IN ('pending','claimed','review')")
+        elif status == "todo":
             conds.append("t.status IN ('pending','claimed')")
         else:
             conds.append("t.status=?")
@@ -279,8 +290,10 @@ def api_stats(conn) -> dict:
     total = one("SELECT COUNT(*) FROM tickets")
     pending = one("SELECT COUNT(*) FROM tickets WHERE status='pending'")
     claimed = one("SELECT COUNT(*) FROM tickets WHERE status='claimed'")
+    review = one("SELECT COUNT(*) FROM tickets WHERE status='review'")
     done = one("SELECT COUNT(*) FROM tickets WHERE status='done'")
-    today_done = one("SELECT COUNT(*) FROM tickets WHERE status='done' AND date(finished_at)=date('now','localtime')")
+    today_done = one("SELECT COUNT(*) FROM tickets WHERE status='done' AND "
+                     "date(COALESCE(confirmed_at, finished_at))=date('now','localtime')")
     today_new = one("SELECT COUNT(*) FROM tickets WHERE date(created_at)=date('now','localtime')")
     q_total = one("SELECT COUNT(*) FROM images WHERE kind='question'")
 
@@ -292,12 +305,13 @@ def api_stats(conn) -> dict:
         except Exception:
             pass
         c = {}
-        for st in ("pending", "claimed", "done"):
+        for st in ("pending", "claimed", "review", "done"):
             c[st] = one("SELECT COUNT(*) FROM tickets WHERE teacher_id=? AND status=?", (t["id"], st))
         c["open"] = c["claimed"]
-        c["total"] = c["pending"] + c["claimed"] + c["done"]
+        c["total"] = c["pending"] + c["claimed"] + c["review"] + c["done"]
         c["today_done"] = one(
-            "SELECT COUNT(*) FROM tickets WHERE teacher_id=? AND status='done' AND date(finished_at)=date('now','localtime')",
+            "SELECT COUNT(*) FROM tickets WHERE teacher_id=? AND status='done' AND "
+            "date(COALESCE(confirmed_at, finished_at))=date('now','localtime')",
             (t["id"],))
         teachers.append({"id": t["id"], "name": t["name"], "subjects": subs, **c})
 
@@ -309,18 +323,20 @@ def api_stats(conn) -> dict:
             "name": s,
             "pending": one("SELECT COUNT(*) FROM tickets WHERE subject=? AND status='pending'", (s,)),
             "claimed": one("SELECT COUNT(*) FROM tickets WHERE subject=? AND status='claimed'", (s,)),
+            "review": one("SELECT COUNT(*) FROM tickets WHERE subject=? AND status='review'", (s,)),
             "done": one("SELECT COUNT(*) FROM tickets WHERE subject=? AND status='done'", (s,)),
         })
 
     return {
         "summary": {
-            "total": total, "pending": pending, "claimed": claimed, "done": done,
+            "total": total, "pending": pending, "claimed": claimed, "review": review, "done": done,
             "unassigned": unassigned, "today_done": today_done, "today_new": today_new,
             "images": q_total,
-            "open": pending + claimed,
+            "open": pending + claimed + review,
         },
         "teachers": teachers,
         "subjects": subjects,
+        "serverTime": now_str(),
     }
 
 
@@ -376,6 +392,7 @@ def claim_ticket(conn, body: dict) -> dict:
 
 
 def finish_ticket(conn, body: dict) -> dict:
+    """老师讲完点「已完成」：不是终点，进入「待出题人确认」。"""
     tid = int(body.get("id"))
     with _db_lock, conn:
         t = conn.execute("SELECT * FROM tickets WHERE id=?", (tid,)).fetchone()
@@ -383,13 +400,50 @@ def finish_ticket(conn, body: dict) -> dict:
             raise ValueError("答疑单不存在")
         if t["status"] == "pending":
             raise ValueError("这单还没人认领，先认领再标记完成")
-        conn.execute("UPDATE tickets SET status='done', finished_at=?, answer_note=? WHERE id=?",
+        if t["status"] == "done":
+            raise ValueError("这一单出题人已经确认完成了，不用再点")
+        conn.execute("UPDATE tickets SET status='review', finished_at=?, confirmed_at=NULL, "
+                     "answer_note=? WHERE id=?",
                      (now_str(), (body.get("note") or "").strip(), tid))
         for data_url in (body.get("images") or [])[:20]:
             fname, raw = load_image_bytes(data_url, "answer", tid)
             conn.execute("INSERT INTO images(ticket_id,filename,kind,created_at,blob) VALUES(?,?,?,?,?)",
                          (tid, fname, "answer", now_str(), raw))
+    return {"ok": True, "status": "review"}
+
+
+def confirm_ticket(conn, body: dict) -> dict:
+    """出题人点「确认完成」：到这里才算真正完成。"""
+    tid = int(body.get("id"))
+    with _db_lock, conn:
+        t = conn.execute("SELECT status FROM tickets WHERE id=?", (tid,)).fetchone()
+        if not t:
+            raise ValueError("答疑单不存在")
+        if t["status"] == "done":
+            return {"ok": True, "already": True}
+        if t["status"] != "review":
+            raise ValueError("这一单老师还没交回，暂时不能确认")
+        conn.execute("UPDATE tickets SET status='done', confirmed_at=? WHERE id=?", (now_str(), tid))
     return {"ok": True}
+
+
+def reject_ticket(conn, body: dict) -> dict:
+    """出题人看完不满意：退给同一位老师重讲，或者退回公共池换人。"""
+    tid = int(body.get("id"))
+    back = (body.get("back") or "claimed")
+    with _db_lock, conn:
+        t = conn.execute("SELECT status FROM tickets WHERE id=?", (tid,)).fetchone()
+        if not t:
+            raise ValueError("答疑单不存在")
+        if t["status"] != "review":
+            raise ValueError("只有等确认的单才能退回")
+        if back == "pool":
+            conn.execute("""UPDATE tickets SET status='pending', teacher_id=NULL, teacher_name=NULL,
+                            claimed_at=NULL, finished_at=NULL, confirmed_at=NULL WHERE id=?""", (tid,))
+        else:
+            conn.execute("UPDATE tickets SET status='claimed', finished_at=NULL, "
+                         "confirmed_at=NULL WHERE id=?", (tid,))
+    return {"ok": True, "status": "pending" if back == "pool" else "claimed"}
 
 
 def handback_ticket(conn, body: dict) -> dict:
@@ -423,7 +477,8 @@ def assign_ticket(conn, body: dict) -> dict:
 def reopen_ticket(conn, body: dict) -> dict:
     tid = int(body.get("id"))
     with _db_lock, conn:
-        conn.execute("UPDATE tickets SET status='claimed', finished_at=NULL WHERE id=? AND status='done'", (tid,))
+        conn.execute("UPDATE tickets SET status='claimed', finished_at=NULL, confirmed_at=NULL "
+                     "WHERE id=? AND status='done'", (tid,))
     return {"ok": True}
 
 
@@ -459,13 +514,14 @@ def save_teacher(conn, body: dict) -> dict:
 def export_csv(conn) -> str:
     rows = ticket_rows(conn)
     head = ["编号", "学生", "科目", "紧急程度", "状态", "负责老师", "题目图片数",
-            "提交时间", "认领时间", "完成时间", "备注", "答疑说明", "发题人"]
-    st = {"pending": "待认领", "claimed": "答疑中", "done": "已完成"}
+            "提交时间", "认领时间", "老师交回时间", "出题人确认时间", "备注", "答疑说明", "发题人"]
+    st = {"pending": "待认领", "claimed": "答疑中", "review": "待出题人确认", "done": "已完成"}
     lines = [",".join(head)]
     for r in rows:
         vals = [r["code"], r["student"], r["subject"], r["urgency"], st.get(r["status"], r["status"]),
                 r["teacher_name"] or "", str(r["q_count"]), r["created_at"], r["claimed_at"] or "",
-                r["finished_at"] or "", (r["remark"] or "").replace(",", "，").replace("\n", " "),
+                r["finished_at"] or "", r["confirmed_at"] or "",
+                (r["remark"] or "").replace(",", "，").replace("\n", " "),
                 (r["answer_note"] or "").replace(",", "，").replace("\n", " "), r["submitter"] or ""]
         lines.append(",".join('"%s"' % str(v).replace('"', '""') for v in vals))
     return "\ufeff" + "\r\n".join(lines)
@@ -617,6 +673,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(claim_ticket(conn, body))
                 if path == "/api/tickets/finish":
                     return self._json(finish_ticket(conn, body))
+                if path == "/api/tickets/confirm":
+                    return self._json(confirm_ticket(conn, body))
+                if path == "/api/tickets/reject":
+                    return self._json(reject_ticket(conn, body))
                 if path == "/api/tickets/handback":
                     return self._json(handback_ticket(conn, body))
                 if path == "/api/tickets/assign":

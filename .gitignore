@@ -2,7 +2,9 @@
 data/
 uploads/
 *.log
+*.err
 _run.*
+_flow_test.py
 
 # 隧道客户端 53MB，不推上去（云端不需要它）
 cloudflared.exe
