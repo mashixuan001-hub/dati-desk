@@ -187,6 +187,28 @@ def get_subjects() -> list:
         conn.close()
 
 
+def get_share_key(conn) -> str:
+    """分享二维码里的短口令：重置后旧二维码就进不来了。"""
+    row = conn.execute("SELECT value FROM settings WHERE key='share_key'").fetchone()
+    if row and row["value"]:
+        return row["value"]
+    key = os.urandom(3).hex()
+    try:
+        conn.execute("INSERT INTO settings(key,value) VALUES('share_key',?)", (key,))
+        conn.commit()
+    except Exception:
+        pass
+    return key
+
+
+def reset_share_key(conn) -> str:
+    key = os.urandom(3).hex()
+    conn.execute("DELETE FROM settings WHERE key='share_key'")
+    conn.execute("INSERT INTO settings(key,value) VALUES('share_key',?)", (key,))
+    conn.commit()
+    return key
+
+
 def load_image_bytes(data_url: str, kind: str, ticket_id: int):
     """把前端压缩后的 base64 图片转成字节；返回 (文件名, 字节)。
 
@@ -223,6 +245,8 @@ def api_config(conn, host: str = "") -> dict:
         "teachers": teachers,
         "serverTime": now_str(),
         "publicUrl": public_url(host),
+        "shareKey": get_share_key(conn),
+        "lanUrl": "" if CLOUD else f"http://{lan_ip()}:{PORT}",
     }
 
 
@@ -348,8 +372,9 @@ def create_ticket(conn, body: dict) -> dict:
     if not subject:
         raise ValueError("请选择科目")
     imgs = body.get("images") or []
-    if not imgs:
-        raise ValueError("请至少上传一张题目图片")
+    remark = (body.get("remark") or "").strip()
+    if not imgs and not remark:
+        raise ValueError("请上传一张题目图片，或在备注里写一句题目内容")
 
     urgency = body.get("urgency") or "普通"
     if urgency not in URGENCIES:
@@ -362,7 +387,7 @@ def create_ticket(conn, body: dict) -> dict:
         cur = conn.execute(
             """INSERT INTO tickets(code,student,subject,urgency,remark,submitter,status,created_at)
                VALUES(?,?,?,?,?,?, 'pending', ?)""",
-            (code, student, subject, urgency, (body.get("remark") or "").strip(),
+            (code, student, subject, urgency, remark,
              (body.get("submitter") or "").strip(), now_str()))
         tid = cur.lastrowid
         for data_url in imgs[:30]:
@@ -685,6 +710,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(reopen_ticket(conn, body))
                 if path == "/api/teachers":
                     return self._json(save_teacher(conn, body))
+                if path == "/api/share/reset":
+                    return self._json({"shareKey": reset_share_key(conn)})
             finally:
                 conn.close()
             return self._json({"error": "接口不存在"}, 404)

@@ -63,6 +63,39 @@ header{
   padding:16px;margin-bottom:12px;border:1px solid rgba(233,237,245,.8);
 }
 
+/* ---------- 折叠分组卡片 ---------- */
+.acc{background:#fff;border:1px solid #e9edf5;border-radius:14px;box-shadow:0 1px 2px rgba(23,42,84,.04);margin-bottom:10px;overflow:hidden}
+.acc-head{width:100%;display:flex;align-items:center;gap:8px;padding:14px;text-align:left;font-weight:600;font-size:14.5px;color:#17223a}
+.acc-head .tri{color:#98a4bb;font-size:11px;transition:transform .18s;width:14px;flex:none}
+.acc.open .acc-head .tri{transform:rotate(90deg);color:#2f6bff}
+.acc-head .t{flex:1}
+.acc-head .tag2{font-size:11px;color:#7d8aa3;font-weight:500;background:#f4f6fb;border:1px solid #e9edf5;padding:2px 7px;border-radius:999px}
+.acc-body{display:none;padding:0 14px 14px}
+.acc.open .acc-body{display:block;padding-top:2px;border-top:1px solid #f2f5fa;margin-top:2px}
+.acc .url{font-size:15px;font-weight:700;color:#2a55c0;word-break:break-all;margin-top:12px}
+.acc .sub{font-size:12.5px;color:#8b96a8;line-height:1.6;margin-top:6px}
+.acc .kv{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;flex-wrap:wrap}
+.acc .kv .k{color:#98a4bb;flex:none}
+.acc .kv .v{color:#3a4a66;font-weight:600;word-break:break-all}
+.chip2{font-size:11px;color:#3a8f5f;background:#eefbf3;border:1px solid #d6f0e2;padding:1px 7px;border-radius:999px;flex:none}
+.chip2.gray{color:#7d8aa3;background:#f4f6fb;border-color:#e9edf5}
+.acc .qr{margin-top:12px;text-align:center}
+.acc .qr img,.acc .qr canvas{border-radius:10px}
+.foot{font-size:12px;color:#9aa6ba;text-align:center;padding:8px 0 22px}
+.opt{font-weight:400;color:#9aa6ba;font-size:11.5px;margin-left:4px}
+.stale{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fff8ec;border:1px solid #ffe2b8;color:#8a5a12;font-size:12.5px;line-height:1.55}
+
+/* ---------- 粘贴群消息自动填单 ---------- */
+.card.paste{padding:0;overflow:hidden}
+.paste-head{
+  width:100%;display:flex;align-items:center;gap:10px;padding:14px 16px;
+  background:none;border:none;font:inherit;text-align:left;color:#2a55c0;
+}
+.paste-head .ic{font-size:17px;line-height:1}
+.paste-head .t{flex:1;font-size:14.5px;font-weight:600}
+.paste-head .arrow{font-size:12px;color:var(--sub);font-weight:400}
+#pastePanel{padding:0 16px 16px}
+
 /* ---------- form ---------- */
 .field{margin-bottom:16px}
 .field:last-child{margin-bottom:0}
@@ -273,6 +306,8 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
     <button class="ident" id="identBtn"><span class="dot"></span><span id="identText">选择身份</span></button>
   </header>
 
+  <div class="stale" id="staleBar" hidden></div>
+
   <!-- ===== View: 发题 ===== -->
   <section class="view on" id="view-upload">
     <div class="notice" id="noticeUpload">
@@ -280,6 +315,24 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
       <div class="txt" id="noticeUploadTxt"></div>
       <button class="go" data-goreview="1">去确认</button>
     </div>
+
+    <div class="card paste">
+      <button class="paste-head" id="pasteToggle">
+        <span class="ic">📋</span>
+        <span class="t">粘贴群消息，自动填单</span>
+        <span class="arrow" id="pasteArrow">展开</span>
+      </button>
+      <div id="pastePanel" hidden>
+        <textarea class="input" id="pasteText" rows="3"
+          placeholder="把群里那段话整段粘进来，例如：@令航 张小雨 数学 二元一次方程第 5 题不会，较急"></textarea>
+        <div class="acts" style="margin-top:10px">
+          <button class="btn primary small" id="btnParse" style="flex:1">识别并填好</button>
+          <button class="btn ghost small" id="btnClearPaste" style="flex:1">清空</button>
+        </div>
+        <div class="tip" id="parseHint" style="margin-top:10px">自动找出学生、科目、紧急程度和题目内容，填到下面的表单；识别不到的你自己补一下就行。</div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="field">
         <label class="label">学生姓名 <span class="opt">必填</span></label>
@@ -315,6 +368,7 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
         <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
         <input type="file" id="fileAlbum" accept="image/*" multiple hidden>
         <div class="thumbs" id="thumbs"></div>
+        <div class="tip" style="margin-top:10px">没图片也能发：把题目内容写在「备注」里，老师照样能接。</div>
       </div>
     </div>
 
@@ -362,30 +416,59 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
 
   <!-- ===== View: 设置 ===== -->
   <section class="view" id="view-settings">
-    <div class="section-title"><h2>公网网址</h2><span class="hint">发给老师就能用</span></div>
-    <div class="card">
-      <div id="accessUrl" style="font-size:15px;font-weight:600;word-break:break-all;color:#2a55c0"></div>
-      <div id="accessTip" style="font-size:12px;color:#8b96a8;margin-top:6px"></div>
-      <div class="acts" style="margin-top:10px">
-        <button class="btn ghost small" id="btnCopyUrl" style="flex:1">复制网址</button>
-        <button class="btn ghost small" id="btnExport" style="flex:1">导出明细 CSV</button>
+    <div class="acc open" id="accShare">
+      <button class="acc-head" data-acc="accShare">
+        <span class="tri">▸</span>
+        <span class="t">分享给老师（扫码免密进入）</span>
+        <span class="tag2">不用密码</span>
+      </button>
+      <div class="acc-body">
+        <div id="accessUrl" class="url"></div>
+        <div id="accessTip" class="sub"></div>
+        <div class="kv">
+          <span class="k">手机访问</span>
+          <span class="v" id="phoneUrl">—</span>
+          <span class="chip2" id="netTag">云端</span>
+        </div>
+        <div id="qrBox" class="qr"></div>
+        <div class="acts" style="margin-top:12px">
+          <button class="btn ghost small" id="btnCopyUrl" style="flex:1">复制网址</button>
+          <button class="btn ghost small" id="btnResetQr" style="flex:1">重置二维码（旧码作废）</button>
+        </div>
+        <div class="sub" style="margin-top:10px">把这个二维码发给老师，微信扫一扫就能进；进来不用注册、不用填密码，选一次自己名字就记住了。链接不对外公开。</div>
       </div>
-      <div id="qrBox" style="margin-top:14px;text-align:center"></div>
     </div>
 
-    <div class="section-title"><h2>老师与可教科目</h2><span class="hint">点科目可切换</span></div>
-    <div id="teacherAdmin"></div>
-    <div class="card">
-      <div class="field" style="margin-bottom:10px">
-        <label class="label">新增老师</label>
-        <input class="input" id="newTeacherName" placeholder="老师姓名">
+    <div class="acc" id="accTeachers">
+      <button class="acc-head" data-acc="accTeachers">
+        <span class="tri">▸</span>
+        <span class="t">老师与可教科目</span>
+        <span class="tag2" id="teacherCount"></span>
+      </button>
+      <div class="acc-body">
+        <div id="teacherAdmin"></div>
+        <div class="field" style="margin-top:6px">
+          <label class="label">新增老师 <span class="opt">选一下他能教的科目</span></label>
+          <input class="input" id="newTeacherName" placeholder="老师姓名">
+        </div>
+        <div class="chips" id="newTeacherSubs" style="margin-bottom:12px"></div>
+        <button class="btn ghost small" id="btnAddTeacher" style="width:100%">添加到名单</button>
+        <div class="sub" style="margin-top:10px">科目点亮＝这位老师能接；派题时按科目自动排在前面。</div>
       </div>
-      <div class="chips" id="newTeacherSubs" style="margin-bottom:12px"></div>
-      <button class="btn ghost small" id="btnAddTeacher" style="width:100%">添加到名单</button>
     </div>
-    <div style="font-size:12px;color:#93a0b4;text-align:center;padding:6px 0 20px">
-      数据保存在电脑本机，关掉页面不会丢
+
+    <div class="acc" id="accData">
+      <button class="acc-head" data-acc="accData">
+        <span class="tri">▸</span>
+        <span class="t">数据与备份</span>
+      </button>
+      <div class="acc-body">
+        <div class="sub">答疑单和题目图片都存在云端数据库里，关电脑、换手机都不会丢。想自己留档就导出 CSV。</div>
+        <button class="btn ghost small" id="btnExport" style="width:100%;margin-top:12px">导出明细 CSV</button>
+      </div>
     </div>
+
+    <div class="foot">数据存在云端，关掉页面不会丢</div>
   </section>
 
   <!-- ===== View: 身份 ===== -->
@@ -431,6 +514,7 @@ const S = {
   cfg: {subjects:[], urgencies:[], teachers:[]},
   identity: {role:'submitter', name:'发题人', teacherId:null},
   draft: [],
+  students: [],
   form: {subject:'', urgency:'普通'},
   view: 'upload',
   prevView: 'upload',
@@ -556,6 +640,81 @@ function renderThumbs(){
 /* ============================================================
    发题页
 ============================================================ */
+/* 把群里的一段话拆成 学生 / 科目 / 紧急程度 / 题目内容 */
+function parseGroupMessage(raw){
+  let text = String(raw || '').replace(/\r/g, ' ')
+    .replace(/[@＠]\S+/g, ' ')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  if(!text) return null;
+
+  const subjects = (S.cfg.subjects && S.cfg.subjects.length)
+    ? S.cfg.subjects : ['语文','数学','英语','物理','化学','政治','历史'];
+  let subject = '';
+  for(const s of subjects){ if(text.includes(s)){ subject = s; break; } }
+  if(!subject && text.includes('英文')) subject = '英语';
+
+  let urgency = '普通';
+  if(/紧急|马上|立刻|现在就要|特别急|很急/.test(text)) urgency = '紧急';
+  else if(/较急|急/.test(text)) urgency = '较急';
+
+  let student = '';
+  const names = (S.students || []).slice().sort((a, b)=> b.length - a.length);
+  for(const n of names){ if(n && text.includes(n)){ student = n; break; } }
+  if(!student){
+    const m = text.match(/(?:学生|学生姓名)\s*[:：]?\s*([\u4e00-\u9fa5]{2,4})/)
+      || text.match(/([\u4e00-\u9fa5]{2,4})(?:同学|家长)/)
+      || text.match(/(?:\d{1,2}(?:\.\d)?班)\s*([\u4e00-\u9fa5]{2,4})/);
+    if(m) student = m[1];
+  }
+  if(!student){
+    /* 兜底：这段里最像人名的那个词（2～4 个汉字、不是老师/题目之类的词） */
+    const stop = new Set(['老师','同学','家长','题目','这道','这个','那个','学生','麻烦','看看',
+      '不会','求','谢谢','帮忙','帮','问题','一下','请问','辛苦','现在','今天','明天','可以',
+      '能','讲','讲讲','答案是','作业','练习','试卷','错题','帮我']);
+    const toks = text.split(/\s+/).filter(Boolean);
+    for(const t of toks){
+      const w = t.replace(/[^\u4e00-\u9fa5]/g, '');
+      if(w.length < 2 || w.length > 4) continue;
+      if(stop.has(w)) continue;
+      if(subjects.some(s=> w.includes(s))) continue;
+      if(/紧急|较急|普通/.test(w)) continue;
+      if(/^(班|年级|第|的)/.test(w)) continue;
+      student = w; break;
+    }
+  }
+
+  let remark = text;
+  if(student) remark = remark.split(student).join(' ');
+  if(subject) remark = remark.split(subject).join(' ');
+  remark = remark
+    .replace(/紧急|较急|普通|马上|立刻|现在就要|特别急|很急|急/g, ' ')
+    .replace(/[，,、。；;:：!！?？\s]+/g, ' ').trim();
+  if(remark.length > 300) remark = remark.slice(0, 300);
+  if(!remark) remark = text.slice(0, 300);
+
+  return {student, subject, urgency, remark};
+}
+
+function applyParsedMessage(p){
+  if(!p) return;
+  if(p.student) $('#fStudent').value = p.student;
+  if(p.subject) S.form.subject = p.subject;
+  S.form.urgency = p.urgency || '普通';
+  renderFormChips();
+  if(p.remark) $('#fRemark').value = p.remark;
+
+  const got = [];
+  got.push(p.student ? ('学生 ' + p.student) : '学生没认出来，补一下');
+  got.push(p.subject ? ('科目 ' + p.subject) : '科目没认出来，选一下');
+  got.push('紧急 ' + S.form.urgency);
+  const hint = $('#parseHint');
+  hint.textContent = '识别好了：' + got.join(' · ') + '；题目内容已填到备注，确认没问题就提交。';
+  hint.style.background = '#eaf0ff';
+  hint.style.color = '#2a55c0';
+  $('#fStudent').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
 function renderFormChips(){
   $('#subjectChips').innerHTML = S.cfg.subjects.map(s=>
     `<button class="chip ${S.form.subject===s?'on':''}" data-s="${esc(s)}">${esc(s)}</button>`).join('');
@@ -575,9 +734,10 @@ function renderFormChips(){
 async function submitTicket(){
   if(S.submitting) return;
   const student = $('#fStudent').value.trim();
+  const remark = $('#fRemark').value.trim();
   if(!student) return toast('先填学生姓名', true);
   if(!S.form.subject) return toast('选一下科目', true);
-  if(!S.draft.length) return toast('还没上传题目图片', true);
+  if(!S.draft.length && !remark) return toast('传一张题目图片，或在备注里写一句题目内容', true);
 
   S.submitting = true;
   const btn = $('#btnSubmit');
@@ -587,7 +747,7 @@ async function submitTicket(){
       student,
       subject: S.form.subject,
       urgency: S.form.urgency,
-      remark: $('#fRemark').value.trim(),
+      remark,
       submitter: '',
       images: S.draft
     });
@@ -609,7 +769,8 @@ async function submitTicket(){
 async function loadStudents(){
   try {
     const r = await api('/api/students');
-    $('#studentList').innerHTML = (r.names || []).map(n=>`<option value="${esc(n)}">`).join('');
+    S.students = (r.names || []).filter(Boolean);
+    $('#studentList').innerHTML = S.students.map(n=>`<option value="${esc(n)}">`).join('');
   } catch(e){}
 }
 
@@ -849,14 +1010,14 @@ async function openTicket(id){
 
     ${t.remark ? `<div class="remark" style="margin-top:0">${esc(t.remark)}</div>` : ''}
 
-    <div class="card" style="margin-top:12px">
+    ${(t.images||[]).length ? `<div class="card" style="margin-top:12px">
       <div class="label" style="margin-bottom:2px">题目图片 · ${t.q_count} 张</div>
       <div class="imgwall">
         ${(t.images||[]).map((f,i)=>`<div class="shot">
             <img src="/uploads/${esc(f)}" alt="题目${i+1}" loading="lazy" data-zoom="${esc(f)}"></div>`).join('')}
       </div>
       <div class="tip" style="margin-top:12px">点图片放大，多张可左右滑动翻看；双指可缩放；关闭后还停在这一单。</div>
-    </div>
+    </div>` : ''}
 
     <div class="card">
       <div class="meta" style="margin-top:0">
@@ -1160,6 +1321,8 @@ function renderIdentView(){
 function renderTeacherAdmin(){
   const box = $('#teacherAdmin');
   const ts = S.cfg.teachers || [];
+  const cnt = $('#teacherCount');
+  if(cnt) cnt.textContent = ts.length + ' 位';
   if(!ts.length){ box.innerHTML = '<div class="empty"><div class="t">还没有老师</div></div>'; return; }
   box.innerHTML = ts.map(t=>`
     <div class="card" style="padding:14px">
@@ -1325,27 +1488,54 @@ function publicUrl(){
 function refreshAccessUrl(){
   const url = publicUrl();
   const local = location.origin;
-  if(!url){
-    $('#accessUrl').textContent = local;
-    $('#accessTip').textContent = '公网通道还没建立（请用桌面的「启动答疑系统」双击启动，不要只开 python app.py）';
-    $('#qrBox').innerHTML = '';
-    return;
+  const key = (S.cfg && S.cfg.shareKey) || '';
+  /* 手机访问那一行：云端显示公网域名，本地显示局域网地址 */
+  const lan = (S.cfg && S.cfg.lanUrl) || '';
+  const phone = $('#phoneUrl'), tag = $('#netTag');
+  if(phone && tag){
+    if(lan){ phone.textContent = lan; tag.textContent = '同一 Wi-Fi'; tag.className = 'chip2 gray'; }
+    else { phone.textContent = url || local; tag.textContent = '公网'; tag.className = 'chip2'; }
   }
-  $('#accessUrl').textContent = url;
-  $('#accessTip').textContent = '老师微信里点开这个就行，不用连同一个 Wi-Fi。网址每次重启会变，变了重新复制一次。';
+  if(!url){
+    $('#accessUrl').textContent = lan || local;
+    $('#accessTip').textContent = lan
+      ? '这是本机局域网地址：同一 Wi-Fi 下的手机能扫码用；想让不在同一网络的人用，就走云端网址（dati-desk.onrender.com）。'
+      : '公网通道还没建立（请用桌面的「启动答疑系统」双击启动，不要只开 python app.py）';
+    if(!lan){ $('#qrBox').innerHTML = ''; return; }
+  } else {
+    $('#accessUrl').textContent = url;
+    $('#accessTip').textContent = '老师微信里点开或扫下面二维码就能用，不用注册、不用密码，第一次进去选一次自己名字就记住了。';
+  }
+  const base = url || lan;
+  const shareUrl = key ? base + (base.includes('?') ? '&' : '?') + 'k=' + key : base;
   const draw = ()=>{
     if(!window.QRCode) return;
     const box = $('#qrBox');
-    box.innerHTML = '<div id="qrcode" style="display:inline-block;padding:8px;background:#fff"></div><div style="font-size:12px;color:#6b7686;margin-top:6px">老师扫码即可进入</div>';
-    new QRCode($('#qrcode'), {text: url, width: 132, height: 132, correctLevel: QRCode.CorrectLevel.M});
+    box.innerHTML = '<div id="qrcode" style="display:inline-block;padding:8px;background:#fff;border-radius:12px"></div><div style="font-size:12px;color:#6b7686;margin-top:6px">老师扫码直接进入（长按二维码可保存转发）</div>';
+    new QRCode($('#qrcode'), {text: shareUrl, width: 132, height: 132, correctLevel: QRCode.CorrectLevel.M});
   };
   if(window.QRCode) return draw();
   if(window.__qrLoading) return;
   window.__qrLoading = true;
-  const s = document.createElement('script');
-  s.src = 'https://fastly.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
-  s.onload = draw;
-  document.head.appendChild(s);
+  /* 二维码脚本多备几个源，哪个通就用哪个；全挂了也不影响复制网址 */
+  const cdns = [
+    'https://fastly.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
+    'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
+    'https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js'
+  ];
+  const tryLoad = (i)=>{
+    if(i >= cdns.length){
+      window.__qrLoading = false;
+      $('#qrBox').innerHTML = '<div style="font-size:12px;color:#8b96a8">二维码没加载出来，直接复制上面的网址发给老师也一样能用。</div>';
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = cdns[i];
+    s.onload = draw;
+    s.onerror = ()=> tryLoad(i + 1);
+    document.head.appendChild(s);
+  };
+  tryLoad(0);
 }
 
 /* ============================================================
@@ -1361,13 +1551,47 @@ async function boot(){
   renderMineFilter();
   renderThumbs();
   loadStudents();
+  checkShareKey();
   refreshBadges();
   refreshAccessUrl();
+}
+
+/* 老二维码进来说明一句，不挡人用 */
+function checkShareKey(){
+  const k = new URLSearchParams(location.search).get('k');
+  if(!k || !S.cfg || !S.cfg.shareKey) return;
+  if(k === S.cfg.shareKey) return;
+  const bar = $('#staleBar');
+  bar.innerHTML = '这张二维码是旧的（老师换过新码），不影响你现在用；想省事就跟老师要一张最新的二维码。';
+  bar.hidden = false;
 }
 
 /* ---- 事件 ---- */
 $('#identBtn').onclick = ()=> setView('ident');
 $('#btnSubmit').onclick = submitTicket;
+
+/* ---- 粘贴群消息自动填单 ---- */
+$('#pasteToggle').onclick = ()=>{
+  const panel = $('#pastePanel');
+  panel.hidden = !panel.hidden;
+  $('#pasteArrow').textContent = panel.hidden ? '展开' : '收起';
+  if(!panel.hidden) setTimeout(()=>{ try{ $('#pasteText').focus(); }catch(e){} }, 60);
+};
+$('#btnParse').onclick = ()=>{
+  const v = ($('#pasteText').value || '').trim();
+  if(!v){ toast('先把群里那段话粘进来', true); return; }
+  const p = parseGroupMessage(v);
+  if(!p){ toast('没看清内容，再粘一次试试', true); return; }
+  applyParsedMessage(p);
+  toast('已经填到下面的表单了');
+};
+$('#btnClearPaste').onclick = ()=>{
+  $('#pasteText').value = '';
+  const hint = $('#parseHint');
+  hint.textContent = '自动找出学生、科目、紧急程度和题目内容，填到下面的表单；识别不到的你自己补一下就行。';
+  hint.style.background = '';
+  hint.style.color = '';
+};
 $('#btnCamera').onclick = ()=> $('#fileCamera').click();
 $('#btnAlbum').onclick = ()=> $('#fileAlbum').click();
 $('#drop').onclick = e => {
@@ -1385,11 +1609,30 @@ $$('[data-back]').forEach(b => b.onclick = ()=>{
 $$('[data-goreview]').forEach(b => b.onclick = ()=>{ S.mineFilter = 'review'; setView('mine'); });
 
 $('#btnCopyUrl').onclick = async ()=>{
-  const t = publicUrl() || location.origin;
+  const t = publicUrl() || (S.cfg && S.cfg.lanUrl) || location.origin;
   try { await navigator.clipboard.writeText(t); toast('网址已复制'); }
   catch(e){ toast('复制失败，请手动选择文字', true); }
 };
 $('#btnExport').onclick = ()=>{ location.href = '/api/export.csv'; };
+
+$('#btnResetQr').onclick = async ()=>{
+  if(!confirm('换成新二维码后，之前发到群里的旧码就作废了（老师扫旧码会提示失效）。确定重置？')) return;
+  try{
+    const r = await api('/api/share/reset', {});
+    if(S.cfg) S.cfg.shareKey = r.shareKey;
+    refreshAccessUrl();
+    toast('已换成新二维码，旧码作废');
+  }catch(e){ toast(e.message, true); }
+};
+
+/* ---- 折叠分组：点标题展开/收起 ---- */
+$$('.acc-head').forEach(h => h.onclick = ()=>{
+  const box = document.getElementById(h.dataset.acc);
+  if(!box) return;
+  const open = box.classList.contains('open');
+  box.classList.toggle('open', !open);
+  if(!open && box.id === 'accShare') refreshAccessUrl();
+});
 
 /* ---- 图片放大浮层：关掉还留在原页面，多张可左右滑 ---- */
 $('#lightboxClose').onclick = ()=> closeLightbox();
