@@ -182,30 +182,54 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
 .imgwall a,.imgwall .shot{display:block;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#f0f3f9}
 .imgwall img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
 
-/* ---------- 图片放大（页内预览，关掉还留在原页面） ---------- */
+/* ---------- 图片放大（页内预览，多张可左右滑动，关掉还留在原页面） ---------- */
 .lightbox{
   position:fixed;inset:0;z-index:120;background:rgba(9,12,18,.96);
-  display:none;align-items:center;justify-content:center;
+  display:none;
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
 }
-.lightbox.on{display:flex}
-.lightbox img{
-  width:100%;max-width:100%;height:auto;
-  display:block;touch-action:pinch-zoom;
+.lightbox.on{display:block}
+.lightbox .lbTrack{
+  position:absolute;inset:0;display:flex;
+  overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
 }
-.lightbox .lbWrap{
-  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  padding:12px;overflow:auto;
+.lightbox .lbTrack::-webkit-scrollbar{display:none}
+.lightbox .lbSlide{
+  flex:0 0 100%;max-width:100%;height:100%;
+  scroll-snap-align:center;scroll-snap-stop:always;
+  overflow-y:auto;overflow-x:hidden;
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:calc(52px + env(safe-area-inset-top)) 0 calc(56px + env(safe-area-inset-bottom));
+}
+.lightbox .lbSlide img{
+  width:100%;max-width:100%;height:auto;display:block;touch-action:pinch-zoom;
 }
 .lightbox .lbClose{
-  position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:2;
+  position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:6;
   width:38px;height:38px;border-radius:50%;border:none;
   background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:1;
   display:flex;align-items:center;justify-content:center;padding:0;
 }
+.lightbox .lbTop{
+  position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  z-index:6;color:#fff;font-size:13px;background:rgba(255,255,255,.16);
+  padding:4px 12px;border-radius:12px;
+}
+.lightbox .lbNav{
+  position:fixed;top:50%;transform:translateY(-50%);z-index:7;
+  width:38px;height:38px;border-radius:50%;border:none;
+  background:rgba(0,0,0,.52);color:#fff;font-size:22px;line-height:1;
+  box-shadow:0 2px 10px rgba(0,0,0,.28);
+  display:flex;align-items:center;justify-content:center;padding:0;
+}
+.lightbox .lbNav.prev{left:8px}
+.lightbox .lbNav.next{right:8px}
+.lightbox .lbNav[hidden]{display:none}
 .lightbox .lbHint{
   position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;
-  text-align:center;color:rgba(255,255,255,.72);font-size:12px;z-index:2;pointer-events:none
+  text-align:center;color:rgba(255,255,255,.72);font-size:12px;z-index:6;pointer-events:none
 }
 .tip{font-size:12.5px;color:var(--sub);background:#f7f9fd;border-radius:10px;padding:10px 12px;line-height:1.6}
 
@@ -389,9 +413,12 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
 </nav>
 
   <div class="lightbox" id="lightbox">
+    <div class="lbTrack" id="lightboxTrack"></div>
+    <div class="lbTop" id="lightboxCount">1 / 1</div>
+    <button class="lbNav prev" id="lightboxPrev" aria-label="上一张" hidden>‹</button>
+    <button class="lbNav next" id="lightboxNext" aria-label="下一张" hidden>›</button>
     <button class="lbClose" id="lightboxClose" aria-label="关闭">×</button>
-    <div class="lbWrap" id="lightboxWrap"><img id="lightboxImg" alt="题目图片"></div>
-    <div class="lbHint">双指可放大 · 点空白处或右上角 × 关闭</div>
+    <div class="lbHint" id="lightboxHint">左右滑动看下一张 · 双指放大 · 点 × 关闭</div>
   </div>
 
 <div class="toast" id="toast"></div>
@@ -828,7 +855,7 @@ async function openTicket(id){
         ${(t.images||[]).map((f,i)=>`<div class="shot">
             <img src="/uploads/${esc(f)}" alt="题目${i+1}" loading="lazy" data-zoom="${esc(f)}"></div>`).join('')}
       </div>
-      <div class="tip" style="margin-top:12px">点图片在这里放大，双指可缩放；关闭后还停在这一单，不用重新找。</div>
+      <div class="tip" style="margin-top:12px">点图片放大，多张可左右滑动翻看；双指可缩放；关闭后还停在这一单。</div>
     </div>
 
     <div class="card">
@@ -900,8 +927,16 @@ async function openTicket(id){
       </div>` : ''}
   `;
 
-  box.querySelectorAll('[data-zoom]').forEach(im=>{
-    im.onclick = ()=> openImage(im.dataset.zoom);
+  box.querySelectorAll('.imgwall').forEach(wall=>{
+    const imgs = Array.from(wall.querySelectorAll('[data-zoom]'));
+    if(!imgs.length) return;
+    const card = wall.closest('.card');
+    const labEl = card && card.querySelector('.label');
+    const label = (labEl ? labEl.textContent : '图片').replace(/·.*$/, '').trim() || '图片';
+    const files = imgs.map(im => im.dataset.zoom);
+    imgs.forEach((im, i)=>{
+      im.onclick = ()=> openGallery(files, i, label);
+    });
   });
 
   const c = $('#btnClaimOne');
@@ -1193,28 +1228,61 @@ async function reloadConfig(){
 }
 
 /* ============================================================
-   图片放大（页内浮层，不跳页；关掉还留在这一单）
+   图片放大（页内浮层，不跳页；多张能左右滑；关掉还留在这一单）
 ============================================================ */
-const LB = {on:false, skipPop:0};
+const LB = {on:false, skipPop:0, files:[], idx:0, label:'图片'};
 
-function openImage(file){
-  if(!file) return;
-  const img = $('#lightboxImg');
-  img.src = '/uploads/' + encodeURIComponent(file);
+function openGallery(files, idx, label){
+  const list = (files || []).filter(Boolean);
+  if(!list.length) return;
+  LB.files = list;
+  LB.idx = Math.max(0, Math.min(idx || 0, list.length - 1));
+  LB.label = label || '图片';
+
+  const track = $('#lightboxTrack');
+  track.innerHTML = list.map(f=>
+    `<div class="lbSlide"><img src="/uploads/${encodeURIComponent(f)}" alt=""></div>`).join('');
+
   $('#lightbox').classList.add('on');
   document.body.style.overflow = 'hidden';
-  $('#lightboxWrap').scrollTop = 0;
-  if(!LB.on){
-    LB.on = true;
-    try { history.pushState({lb:1}, ''); } catch(e){}
-  }
+  $('#lightboxPrev').hidden = list.length < 2;
+  $('#lightboxNext').hidden = list.length < 2;
+  $('#lightboxHint').textContent = list.length > 1
+    ? '左右滑动看下一张 · 双指放大 · 点 × 关闭'
+    : '双指可放大 · 点 × 关闭';
+
+  const go = ()=>{
+    track.scrollLeft = track.clientWidth * LB.idx;
+    paintLbCount();
+  };
+  requestAnimationFrame(go);
+  setTimeout(go, 60);
+
+  if(!LB.on){ LB.on = true; try { history.pushState({lb:1}, ''); } catch(e){} }
+}
+
+function paintLbCount(){
+  const n = LB.files.length;
+  $('#lightboxCount').textContent = n > 1
+    ? `${LB.label} · ${LB.idx + 1} / ${n}`
+    : LB.label;
+}
+
+function lbGoto(i){
+  const n = LB.files.length;
+  if(n < 2) return;
+  LB.idx = Math.max(0, Math.min(i, n - 1));
+  const track = $('#lightboxTrack');
+  track.scrollTo({left: track.clientWidth * LB.idx, behavior:'smooth'});
+  paintLbCount();
 }
 
 function closeLightbox(fromPop){
   if(!LB.on) return;
   LB.on = false;
   $('#lightbox').classList.remove('on');
-  $('#lightboxImg').removeAttribute('src');
+  $('#lightboxTrack').innerHTML = '';
+  LB.files = [];
   document.body.style.overflow = '';
   if(!fromPop){
     try {
@@ -1323,12 +1391,26 @@ $('#btnCopyUrl').onclick = async ()=>{
 };
 $('#btnExport').onclick = ()=>{ location.href = '/api/export.csv'; };
 
-/* ---- 图片放大浮层：关掉还留在原页面 ---- */
+/* ---- 图片放大浮层：关掉还留在原页面，多张可左右滑 ---- */
 $('#lightboxClose').onclick = ()=> closeLightbox();
-$('#lightbox').onclick = e => {
-  if(e.target.id === 'lightbox' || e.target.id === 'lightboxWrap') closeLightbox();
-};
-document.addEventListener('keydown', e => { if(e.key === 'Escape' && LB.on) closeLightbox(); });
+$('#lightboxTrack').addEventListener('scroll', ()=>{
+  if(!LB.on) return;
+  const track = $('#lightboxTrack');
+  const w = track.clientWidth || 1;
+  const i = Math.round(track.scrollLeft / w);
+  if(i !== LB.idx && i >= 0 && i < LB.files.length){
+    LB.idx = i;
+    paintLbCount();
+  }
+}, {passive:true});
+$('#lightboxPrev').onclick = ()=> lbGoto(LB.idx - 1);
+$('#lightboxNext').onclick = ()=> lbGoto(LB.idx + 1);
+document.addEventListener('keydown', e => {
+  if(!LB.on) return;
+  if(e.key === 'Escape') closeLightbox();
+  if(e.key === 'ArrowRight') lbGoto(LB.idx + 1);
+  if(e.key === 'ArrowLeft') lbGoto(LB.idx - 1);
+});
 window.addEventListener('popstate', ()=>{
   if(LB.on){ closeLightbox(true); return; }
   if(LB.skipPop > 0){ LB.skipPop--; return; }
