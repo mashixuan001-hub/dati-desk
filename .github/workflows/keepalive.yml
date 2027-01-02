@@ -1,0 +1,26 @@
+name: keepalive
+
+# 让云端免费实例保持「醒着」，避免微信里第一次打开要等 20~50 秒
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: ping site
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -sS -m 90 -o /dev/null -w "%{http_code}" https://dati-desk.onrender.com/api/stats || echo 000)
+            echo "try $i -> HTTP $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "站点暂未响应（可能正在冷启动），下次继续。"
+          exit 0
