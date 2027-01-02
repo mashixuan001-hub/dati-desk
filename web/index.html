@@ -179,8 +179,34 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
 .detail-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:2px}
 .detail-head .student{font-size:20px;margin:0}
 .imgwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
-.imgwall a{display:block;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#f0f3f9}
-.imgwall img{width:100%;height:100%;object-fit:cover;display:block}
+.imgwall a,.imgwall .shot{display:block;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#f0f3f9}
+.imgwall img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+
+/* ---------- 图片放大（页内预览，关掉还留在原页面） ---------- */
+.lightbox{
+  position:fixed;inset:0;z-index:120;background:rgba(9,12,18,.96);
+  display:none;align-items:center;justify-content:center;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+.lightbox.on{display:flex}
+.lightbox img{
+  width:100%;max-width:100%;height:auto;
+  display:block;touch-action:pinch-zoom;
+}
+.lightbox .lbWrap{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:12px;overflow:auto;
+}
+.lightbox .lbClose{
+  position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:2;
+  width:38px;height:38px;border-radius:50%;border:none;
+  background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:1;
+  display:flex;align-items:center;justify-content:center;padding:0;
+}
+.lightbox .lbHint{
+  position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;
+  text-align:center;color:rgba(255,255,255,.72);font-size:12px;z-index:2;pointer-events:none
+}
 .tip{font-size:12.5px;color:var(--sub);background:#f7f9fd;border-radius:10px;padding:10px 12px;line-height:1.6}
 
 /* ---------- tabbar ---------- */
@@ -361,6 +387,12 @@ textarea.input{resize:vertical;min-height:64px;line-height:1.5}
   <button class="tab" data-view="stats"><span class="ic">▤</span>统计</button>
   <button class="tab" data-view="settings"><span class="ic">⚙</span>设置</button>
 </nav>
+
+  <div class="lightbox" id="lightbox">
+    <button class="lbClose" id="lightboxClose" aria-label="关闭">×</button>
+    <div class="lbWrap" id="lightboxWrap"><img id="lightboxImg" alt="题目图片"></div>
+    <div class="lbHint">双指可放大 · 点空白处或右上角 × 关闭</div>
+  </div>
 
 <div class="toast" id="toast"></div>
 
@@ -617,8 +649,7 @@ function bindCards(root){
     b.onclick = ()=> confirmTicket(Number(b.dataset.confirm));
   });
   root.querySelectorAll('[data-open]').forEach(b=>{
-    if(b.tagName === 'IMG') return;
-    b.onclick = ()=> openTicket(Number(b.dataset.open));
+    b.onclick = (e)=>{ e.stopPropagation(); openTicket(Number(b.dataset.open)); };
   });
 }
 
@@ -759,8 +790,10 @@ async function loadMine(){
    答疑单详情页
 ============================================================ */
 async function openTicket(id){
+  const fromDetail = (S.view === 'detail');
   S.detailId = id;
   setView('detail');
+  if(!fromDetail){ try { history.pushState({detail:1}, ''); } catch(e){} }
   const box = $('#detailBody');
   box.innerHTML = '<div class="empty"><div class="t">加载中…</div></div>';
   let t;
@@ -792,10 +825,10 @@ async function openTicket(id){
     <div class="card" style="margin-top:12px">
       <div class="label" style="margin-bottom:2px">题目图片 · ${t.q_count} 张</div>
       <div class="imgwall">
-        ${(t.images||[]).map((f,i)=>`<a href="/uploads/${esc(f)}" target="_blank" rel="noopener">
-            <img src="/uploads/${esc(f)}" alt="题目${i+1}" loading="lazy"></a>`).join('')}
+        ${(t.images||[]).map((f,i)=>`<div class="shot">
+            <img src="/uploads/${esc(f)}" alt="题目${i+1}" loading="lazy" data-zoom="${esc(f)}"></div>`).join('')}
       </div>
-      <div class="tip" style="margin-top:12px">点图片可放大查看（在新窗口用双指缩放）</div>
+      <div class="tip" style="margin-top:12px">点图片在这里放大，双指可缩放；关闭后还停在这一单，不用重新找。</div>
     </div>
 
     <div class="card">
@@ -810,8 +843,8 @@ async function openTicket(id){
       ${t.answer_note ? `<div class="label" style="margin-top:14px;margin-bottom:4px">答疑说明</div>
         <div class="remark" style="margin:0">${esc(t.answer_note)}</div>` : ''}
       ${(t.answer_images||[]).length ? `<div class="label" style="margin-top:12px;margin-bottom:4px">答疑图片</div>
-        <div class="imgwall">${t.answer_images.map(f=>`<a href="/uploads/${esc(f)}" target="_blank" rel="noopener">
-          <img src="/uploads/${esc(f)}" alt="" loading="lazy"></a>`).join('')}</div>` : ''}
+        <div class="imgwall">${t.answer_images.map(f=>`<div class="shot">
+          <img src="/uploads/${esc(f)}" alt="" loading="lazy" data-zoom="${esc(f)}"></div>`).join('')}</div>` : ''}
     </div>
 
     ${t.status === 'pending' ? `
@@ -866,6 +899,10 @@ async function openTicket(id){
         <div class="tip">出题人已确认完成${t.confirmed_at ? '（' + shortTime(t.confirmed_at) + '）' : ''}。</div>
       </div>` : ''}
   `;
+
+  box.querySelectorAll('[data-zoom]').forEach(im=>{
+    im.onclick = ()=> openImage(im.dataset.zoom);
+  });
 
   const c = $('#btnClaimOne');
   if(c) c.onclick = ()=> claimTicket(t.id).then(()=> openTicket(t.id));
@@ -1156,6 +1193,37 @@ async function reloadConfig(){
 }
 
 /* ============================================================
+   图片放大（页内浮层，不跳页；关掉还留在这一单）
+============================================================ */
+const LB = {on:false, skipPop:0};
+
+function openImage(file){
+  if(!file) return;
+  const img = $('#lightboxImg');
+  img.src = '/uploads/' + encodeURIComponent(file);
+  $('#lightbox').classList.add('on');
+  document.body.style.overflow = 'hidden';
+  $('#lightboxWrap').scrollTop = 0;
+  if(!LB.on){
+    LB.on = true;
+    try { history.pushState({lb:1}, ''); } catch(e){}
+  }
+}
+
+function closeLightbox(fromPop){
+  if(!LB.on) return;
+  LB.on = false;
+  $('#lightbox').classList.remove('on');
+  $('#lightboxImg').removeAttribute('src');
+  document.body.style.overflow = '';
+  if(!fromPop){
+    try {
+      if(history.state && history.state.lb){ LB.skipPop++; history.back(); }
+    } catch(e){}
+  }
+}
+
+/* ============================================================
    视图切换
 ============================================================ */
 const TAB_VIEWS = ['upload','pool','mine','stats','settings'];
@@ -1241,7 +1309,11 @@ $('#drop').onclick = e => {
 $('#fileCamera').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 $('#fileAlbum').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 $$('.tab').forEach(t => t.onclick = ()=> setView(t.dataset.view));
-$$('[data-back]').forEach(b => b.onclick = ()=> setView(S.prevView === 'detail' ? 'mine' : (S.prevView === 'ident' ? 'upload' : S.prevView)));
+$$('[data-back]').forEach(b => b.onclick = ()=>{
+  const hs = history.state || {};
+  if(hs.lb || hs.detail){ history.back(); return; }
+  setView(S.prevView === 'detail' ? 'mine' : (S.prevView === 'ident' ? 'upload' : S.prevView));
+});
 $$('[data-goreview]').forEach(b => b.onclick = ()=>{ S.mineFilter = 'review'; setView('mine'); });
 
 $('#btnCopyUrl').onclick = async ()=>{
@@ -1250,6 +1322,20 @@ $('#btnCopyUrl').onclick = async ()=>{
   catch(e){ toast('复制失败，请手动选择文字', true); }
 };
 $('#btnExport').onclick = ()=>{ location.href = '/api/export.csv'; };
+
+/* ---- 图片放大浮层：关掉还留在原页面 ---- */
+$('#lightboxClose').onclick = ()=> closeLightbox();
+$('#lightbox').onclick = e => {
+  if(e.target.id === 'lightbox' || e.target.id === 'lightboxWrap') closeLightbox();
+};
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && LB.on) closeLightbox(); });
+window.addEventListener('popstate', ()=>{
+  if(LB.on){ closeLightbox(true); return; }
+  if(LB.skipPop > 0){ LB.skipPop--; return; }
+  if(S.view === 'detail'){
+    setView(S.prevView === 'detail' ? 'mine' : (S.prevView === 'ident' ? 'upload' : S.prevView));
+  }
+});
 $('#btnAddTeacher').onclick = async ()=>{
   const name = $('#newTeacherName').value.trim();
   if(!name) return toast('填老师姓名', true);
