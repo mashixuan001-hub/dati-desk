@@ -1494,7 +1494,7 @@ function refreshAccessUrl(){
   const phone = $('#phoneUrl'), tag = $('#netTag');
   if(phone && tag){
     if(lan){ phone.textContent = lan; tag.textContent = '同一 Wi-Fi'; tag.className = 'chip2 gray'; }
-    else { phone.textContent = url || local; tag.textContent = '公网'; tag.className = 'chip2'; }
+    else { phone.textContent = '扫上面的码就行，手机不用和电脑连同一个 Wi-Fi'; tag.textContent = '任何网络'; tag.className = 'chip2'; }
   }
   if(!url){
     $('#accessUrl').textContent = lan || local;
